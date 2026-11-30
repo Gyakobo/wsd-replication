@@ -1,0 +1,14 @@
+# Smoke test + timing on your GPU (~5 min). Checks that a trunk + branch reproduces a
+# from-scratch WSD run, and measures seconds per step. Results go to results_pilot/.
+#   python sweep.py configs/0_pilot.yaml
+#   python analyze.py pilot
+base:
+  steps: 600
+  lr: 0.0012
+  out_dir: results_pilot
+  ckpt_dir: checkpoints_pilot
+runs:
+  - {schedule: cosine}
+  - {schedule: constant, save_at: "480"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, trunk: "constant_lr{lr:g}_steps600_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2}

@@ -1,0 +1,88 @@
+# Main experiments (claims C1-C4, C6). Needs configs/best_lr.yaml from the LR sweep.
+# Order matters: each seed's trunk runs before the branches that resume from it.
+# ~10.5 GPU-hours, ~8 GB of checkpoints (delete checkpoints/ when the sweep is done).
+base: {}
+runs:
+  # ---------------- seed 0 ----------------
+  # cosine (to 10%) trained to each length; the 24k run also gets big evals at 3k/6k/12k (C1)
+  - {schedule: cosine, steps: 3000, lr: BEST_COSINE, seed: 0}
+  - {schedule: cosine, steps: 6000, lr: BEST_COSINE, seed: 0}
+  - {schedule: cosine, steps: 12000, lr: BEST_COSINE, seed: 0}
+  - {schedule: cosine, steps: 24000, lr: BEST_COSINE, seed: 0, big_eval_at: "3000,6000,12000"}
+  - {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE, seed: 0}
+  # constant-LR trunk; checkpoints at every cooldown start used below
+  - {schedule: constant, steps: 19200, lr: BEST_WSD, seed: 0, save_at: "2400,4800,7200,9600,10800,11400,19200", big_eval_at: "3000,6000,12000"}
+  # 20% cooldowns at every length, both shapes (C2, C3, C6)
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  # cooldown length at 12k steps (C4); 0.2 is already above
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.05, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.05, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, steps: 12000, lr: BEST_WSD, seed: 0, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  # ---------------- seed 1 ----------------
+  # cosine (to 10%) trained to each length; the 24k run also gets big evals at 3k/6k/12k (C1)
+  - {schedule: cosine, steps: 3000, lr: BEST_COSINE, seed: 1}
+  - {schedule: cosine, steps: 6000, lr: BEST_COSINE, seed: 1}
+  - {schedule: cosine, steps: 12000, lr: BEST_COSINE, seed: 1}
+  - {schedule: cosine, steps: 24000, lr: BEST_COSINE, seed: 1, big_eval_at: "3000,6000,12000"}
+  - {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE, seed: 1}
+  # constant-LR trunk; checkpoints at every cooldown start used below
+  - {schedule: constant, steps: 19200, lr: BEST_WSD, seed: 1, save_at: "2400,4800,7200,9600,10800,11400,19200", big_eval_at: "3000,6000,12000"}
+  # 20% cooldowns at every length, both shapes (C2, C3, C6)
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  # cooldown length at 12k steps (C4); 0.2 is already above
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.05, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.05, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, steps: 12000, lr: BEST_WSD, seed: 1, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  # ---------------- seed 2 ----------------
+  # cosine (to 10%) trained to each length; the 24k run also gets big evals at 3k/6k/12k (C1)
+  - {schedule: cosine, steps: 3000, lr: BEST_COSINE, seed: 2}
+  - {schedule: cosine, steps: 6000, lr: BEST_COSINE, seed: 2}
+  - {schedule: cosine, steps: 12000, lr: BEST_COSINE, seed: 2}
+  - {schedule: cosine, steps: 24000, lr: BEST_COSINE, seed: 2, big_eval_at: "3000,6000,12000"}
+  - {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE, seed: 2}
+  # constant-LR trunk; checkpoints at every cooldown start used below
+  - {schedule: constant, steps: 19200, lr: BEST_WSD, seed: 2, save_at: "2400,4800,7200,9600,10800,11400,19200", big_eval_at: "3000,6000,12000"}
+  # 20% cooldowns at every length, both shapes (C2, C3, C6)
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  # cooldown length at 12k steps (C4); 0.2 is already above
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.05, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.05, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, steps: 12000, lr: BEST_WSD, seed: 2, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  # validity check: a from-scratch WSD run should match its branched twin (bf16 noise only)
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 0}

@@ -1,0 +1,9 @@
+torch
+numpy
+tiktoken
+datasets
+tqdm
+pyyaml
+matplotlib
+scipy
+pytest

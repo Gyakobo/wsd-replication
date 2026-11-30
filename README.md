@@ -1,0 +1,63 @@
+# WSD vs cosine on a single consumer GPU
+
+A small-scale replication of **Hägele et al. (2024), *Scaling Laws and Compute-Optimal Training Beyond Fixed Training Durations*** ([arXiv:2405.18392](https://arxiv.org/abs/2405.18392)). It asks whether a constant learning rate with a short cooldown (WSD) can replace the cosine schedule when training a 30M-parameter GPT on TinyStories with one RTX 3070 Ti.
+
+See [`PROTOCOL.md`](PROTOCOL.md) for the claims, design and pre-registered decision rules.
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+python data/prepare.py          # TinyStories -> data/train.bin, data/val.bin (~1 GB)
+python -m pytest -q tests       # 23 tests, CPU, under a minute
+```
+
+If you already have the tokenized TinyStories from the DiLoCo project, skip `prepare.py` and copy or symlink `train.bin` and `val.bin` into `data/`. They are the same files.
+
+## Running, in order
+
+```bash
+# 1. Pilot (~5 min): timing + checks that a trunk+branch run equals a from-scratch WSD run
+python sweep.py configs/0_pilot.yaml
+python analyze.py pilot
+
+# 2. LR sweep (~3.3 GPU-hours), then pick each schedule's best peak LR
+python sweep.py configs/1_lr_sweep.yaml
+python analyze.py pick_lr        # writes configs/best_lr.yaml
+
+# 3. Main sweep (~10.5 GPU-hours, ~8 GB of checkpoints)
+python sweep.py configs/2_main.yaml --dry_run    # check the run list first
+python sweep.py configs/2_main.yaml
+
+# 4. Verdicts and figures
+python analyze.py report         # analysis/claims.md, figures/*.png
+
+# 5. Only if the report says C2 or C3 is "inconclusive" somewhere
+python sweep.py configs/3_extra_seeds.yaml && python analyze.py report
+```
+
+Sweeps skip finished runs, so you can stop one with Ctrl+C and rerun the same command to resume it. When the main sweep is done, `checkpoints/` can be deleted.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `schedules.py` | cosine, constant and WSD (linear / 1−sqrt cooldown) schedules |
+| `train.py` | trains one run; trunk checkpoints (`--save_at`) and cooldown branches (`--trunk`) |
+| `model.py` | the GPT, unchanged from the DiLoCo project |
+| `sweep.py` | runs a YAML sweep one run at a time; fills in `BEST_COSINE` / `BEST_WSD` |
+| `analyze.py` | paired statistics, a verdict per claim, figures |
+| `configs/` | the four sweeps described in `PROTOCOL.md` |
+| `tests/` | schedule properties, trunk+branch = from-scratch, sweep and analysis end to end |
+
+## How a branch works
+
+```
+trunk (constant LR) ─────────●──────────●───────────────●──────── 19,200 steps
+                           2400       4800            9600
+                             │          │               │
+               cooldown 600 ─┘          │               └─ cooldown 2400 → "12k-step WSD run"
+               → "3k-step WSD run"      └─ cooldown 1200 → "6k-step WSD run"
+```
+
+Before its cooldown, a WSD schedule is identical to the constant schedule. So resuming the trunk's checkpoint (weights, AdamW state and data-sampler state) at the cooldown start, then running the cooldown, gives the same run as training WSD from scratch. One trunk plus four short cooldowns therefore replaces four full-length runs.

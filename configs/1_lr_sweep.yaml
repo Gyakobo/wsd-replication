@@ -1,0 +1,26 @@
+# Claim C5 (LR sensitivity) and the peak LR used by every later run.
+# Cosine (to 10%) and WSD (20% linear cooldown) at 6000 steps, 5 peak LRs, 2 seeds.
+# 20 runs, ~3.3 GPU-hours.  Afterwards:  python analyze.py pick_lr
+base:
+  steps: 6000
+runs:
+  - {schedule: cosine, lr: 0.0003, seed: 0}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0003, seed: 0}
+  - {schedule: cosine, lr: 0.0006, seed: 0}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0006, seed: 0}
+  - {schedule: cosine, lr: 0.0012, seed: 0}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0012, seed: 0}
+  - {schedule: cosine, lr: 0.0024, seed: 0}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0024, seed: 0}
+  - {schedule: cosine, lr: 0.0048, seed: 0}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0048, seed: 0}
+  - {schedule: cosine, lr: 0.0003, seed: 1}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0003, seed: 1}
+  - {schedule: cosine, lr: 0.0006, seed: 1}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0006, seed: 1}
+  - {schedule: cosine, lr: 0.0012, seed: 1}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0012, seed: 1}
+  - {schedule: cosine, lr: 0.0024, seed: 1}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0024, seed: 1}
+  - {schedule: cosine, lr: 0.0048, seed: 1}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0048, seed: 1}

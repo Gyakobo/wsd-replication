@@ -1,0 +1,30 @@
+# Pre-registered extension: run ONLY if analyze.py reports a key comparison as
+# 'inconclusive' with 3 seeds. Adds seeds 3 and 4 for the 20% cooldown vs cosine comparisons.
+base: {}
+runs:
+  - {schedule: cosine, steps: 3000, lr: BEST_COSINE, seed: 3}
+  - {schedule: cosine, steps: 6000, lr: BEST_COSINE, seed: 3}
+  - {schedule: cosine, steps: 12000, lr: BEST_COSINE, seed: 3}
+  - {schedule: cosine, steps: 24000, lr: BEST_COSINE, seed: 3}
+  - {schedule: constant, steps: 19200, lr: BEST_WSD, seed: 3, save_at: "2400,4800,9600,19200"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 3, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 3, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 3, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 3, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 3, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 3, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 3, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 3, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: cosine, steps: 3000, lr: BEST_COSINE, seed: 4}
+  - {schedule: cosine, steps: 6000, lr: BEST_COSINE, seed: 4}
+  - {schedule: cosine, steps: 12000, lr: BEST_COSINE, seed: 4}
+  - {schedule: cosine, steps: 24000, lr: BEST_COSINE, seed: 4}
+  - {schedule: constant, steps: 19200, lr: BEST_WSD, seed: 4, save_at: "2400,4800,9600,19200"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 4, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 4, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 4, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 4, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 3000, lr: BEST_WSD, seed: 4, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 6000, lr: BEST_WSD, seed: 4, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD, seed: 4, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}
+  - {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 24000, lr: BEST_WSD, seed: 4, trunk: "constant_lr{lr:g}_steps19200_s{seed}"}

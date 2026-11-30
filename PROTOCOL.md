@@ -1,0 +1,90 @@
+# Experiment protocol
+
+**Working title:** Choosing a learning-rate schedule on a small compute budget: a single-GPU replication of warmup–stable–decay versus cosine
+
+**Target venue:** *Algorithms* (MDPI). Fallback: *Computers* (MDPI).
+
+**Paper replicated:** Hägele, Bakouch, Kosson, Ben Allal, Von Werra, Jaggi (2024). *Scaling Laws and Compute-Optimal Training Beyond Fixed Training Durations.* NeurIPS 2024. arXiv:2405.18392.
+
+This file is written before any main-sweep result exists. Everything in Sections 3–5 is fixed in advance. Anything changed later goes in the change log at the bottom, with the reason.
+
+---
+
+## 1. Question
+
+Hägele et al. argue that the cosine learning-rate schedule, the default for LLM pretraining, can be replaced by **WSD**: hold the learning rate constant, then drop it to zero in a short cooldown at the end. Their evidence comes from 33M–8B-parameter models trained on SlimPajama and FineWeb, with batches of about 0.1M tokens or more.
+
+**Do their claims hold for a 30M-parameter GPT trained on TinyStories, with batches of 8k tokens, on one consumer GPU (RTX 3070 Ti, 8 GB)?**
+
+## 2. Claims tested
+
+The section and figure numbers refer to Hägele et al. (arXiv v3).
+
+| ID | Claim | Source |
+|---|---|---|
+| C1 | A cosine schedule is optimal only when its cycle length matches the training length. Mid-run checkpoints of a longer cosine run have higher loss than cosine runs trained to that length. | §2, Fig. 1 |
+| C2 | A constant LR with a 20% **linear** cooldown matches a tuned cosine schedule at every training length. | §3.2, Fig. 3, Takeaway 1 |
+| C3 | A **1−sqrt** cooldown beats a linear one, and the gap grows with training length. | §3.2, Fig. 4, Takeaway 2 |
+| C4 | Cooldown length matters. 10–20% cooldowns beat cosine, gains plateau beyond about 20%, and a 5% cooldown nearly matches cosine. | §3.2, Figs. 5–6, Takeaway 3 |
+| C5 | Both schedules are about equally sensitive to the LR, and the best WSD peak LR is about **half** the best cosine peak LR. | §3.2, Fig. 3 (right) |
+| C6 | One constant-LR run plus post-hoc cooldowns reaches the same losses as separately trained cosine runs at each length, for much less compute. | §5, Figs. 12–13, Takeaway 6 |
+| Side | Annealing cosine to 0 rather than to 10% lowers the final loss. | §3.2 |
+
+Out of scope: stochastic weight averaging (§4.1), the schedule-free optimizer (§4.2), downstream benchmarks (§3.3) and 1B/8B scale-up. Small models trained on TinyStories have no meaningful downstream benchmarks.
+
+## 3. Setup (fixed)
+
+| | This study | Hägele et al. |
+|---|---|---|
+| Model | GPT, 6 layers, 6 heads, width 384, context 256, tied embeddings (~30M parameters) | Llama-style, 33M–360M (210M for most comparisons) |
+| Data | TinyStories, GPT-2 BPE, 474M training tokens; no token is seen twice in any run | SlimPajama 6B |
+| Batch | 32 sequences × 256 tokens = 8,192 tokens | 200 × 512 ≈ 0.1M tokens |
+| Optimizer | AdamW, β = (0.9, 0.95), weight decay 0.1 (matrices only), gradient clipping 1.0 | same |
+| Warmup | 300 steps, linear | 300 steps |
+| Cosine | decays to 10% of peak (and to 0 in the side experiment) | 10% of peak |
+| WSD | constant after warmup, cooldown to 0, linear or 1−sqrt | same |
+| Precision | bf16 autocast, TF32 matmuls | bf16 |
+| Lengths | 3k, 6k, 12k, 24k steps (25M–197M tokens) | various |
+
+**Evaluation.** The "small" evaluation, used for curves, runs every 200 steps on 20 fixed batches of 32 sequences. The **final loss** used in every comparison is a "big" evaluation on 200 fixed batches of 32 sequences (1.6M tokens). It is the same set of sequences for every run.
+
+**Pairing.** For a given seed, every run starts from the same initial weights and sees the same batches in the same order, whatever its schedule (`train.py`, `Sampler`). Every comparison is therefore a paired difference within a seed.
+
+**Trunk and branches.** For each seed there is one constant-LR trunk run (19,200 steps), which saves checkpoints (model, AdamW state and data-sampler state) at every step where a cooldown begins. Each WSD run is a branch: it loads the checkpoint at its cooldown start and trains only the cooldown. Because WSD equals the constant schedule before the cooldown, a branch is the same run as a from-scratch WSD run. This is tested to be bit-identical on CPU in fp32 (`tests/test_branch.py`) and checked once on the GPU in the main sweep.
+
+## 4. Runs
+
+| Sweep | What | Runs | GPU-hours (est.) |
+|---|---|---|---|
+| `0_pilot.yaml` | Timing and branch check, 600 steps | 4 | 0.1 |
+| `1_lr_sweep.yaml` | Cosine and WSD (20% linear) at 6k steps; peak LR ∈ {3e-4, 6e-4, 1.2e-3, 2.4e-3, 4.8e-3}; seeds 0–1 | 20 | 3.3 |
+| `2_main.yaml` | For seeds 0–2: cosine at 3k/6k/12k/24k; cosine-to-0 at 12k; trunk; 20% linear and 1−sqrt cooldowns at all four lengths; 5/10/40/60% cooldowns of both shapes at 12k. Plus one from-scratch WSD run as a validity check. | 67 | ~10.5 |
+| `3_extra_seeds.yaml` | **Only if needed** (see §5): seeds 3–4 for C2/C3 | 26 | ~5.5 |
+
+**LR selection.** For each schedule, the peak LR with the lowest mean final loss over seeds 0–1 in the LR sweep is used in every later run (`python analyze.py pick_lr`). If the best LR is at the edge of the grid, the grid is extended by one point in that direction before anything else runs.
+
+## 5. Analysis and decision rules (pre-registered)
+
+The outcome is the paired difference in final loss (nats), reported as the mean over seeds with a 95% t-interval. The **equivalence margin is ±0.02 nats**, the same margin as our earlier compression study.
+
+- **"Matches"** claims (C2, the 5% part of C4): *equivalent* if the whole 95% CI lies inside ±0.02, *better* or *worse* if the CI lies entirely below or above 0 without being equivalent, otherwise *inconclusive*.
+- **"Beats"** claims (C3, the 10–20% part of C4, the side experiment): *reproduced* if the CI lies entirely below 0, *contradicted* if entirely above 0, otherwise *inconclusive*.
+- **C1:** *reproduced* if the mid-run-checkpoint minus matched-run CI lies entirely above 0.
+- **C3, gap growth:** the paired (sqrt − linear) gap at 24k minus the gap at 3k; *reproduced* if its CI lies entirely below 0.
+- **C4, plateau:** the 40% minus 20% cooldown CI lies inside ±0.02.
+- **C5:** reported descriptively: the ratio of the best LRs, and the loss curves over the LR grid. With a factor-of-2 grid, "about half" means a ratio of 0.5, and a ratio of 1 is reported as not reproduced.
+- **C6:** compute fraction = (trunk steps + cooldown steps) / (sum of cosine run lengths). Reproduced if that fraction is < 1 **and** C2 is equivalent or better at every length.
+
+**Extension rule.** If C2 or C3 is *inconclusive* at any length with 3 seeds, run `3_extra_seeds.yaml` once (seeds 3–4) and report the 5-seed result as primary, saying so in the paper. No further seeds are added after that.
+
+**Divergence.** A run whose validation loss becomes non-finite is recorded as diverged. It is excluded from paired comparisons and reported in a table.
+
+**Validity check.** The branched and from-scratch WSD runs (12k steps, seed 0) should differ by less than 0.005 nats, which is bf16/GPU noise. A larger gap is reported and investigated before the paper is written.
+
+## 6. Outputs
+
+`python analyze.py report` writes `analysis/claims.md` and `analysis/claims.json` (a verdict for every claim) and four figures: `loss_vs_length.png` (C1–C3), `cooldown_length.png` (C4), `lr_sweep.png` (C5) and `curves_12k.png` (example training curves).
+
+## Change log
+
+- (none yet)

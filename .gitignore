@@ -1,0 +1,8 @@
+data/*.bin
+results*/
+checkpoints*/
+analysis/
+figures/
+__pycache__/
+.pytest_cache/
+configs/best_lr.yaml
