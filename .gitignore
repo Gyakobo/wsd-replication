@@ -1,8 +1,15 @@
+# large or regenerable: keep out of git
 data/*.bin
-results*/
 checkpoints*/
-analysis/
-figures/
 __pycache__/
 .pytest_cache/
-configs/best_lr.yaml
+venv/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+# results/, analysis/, figures/ and configs/best_lr.yaml ARE tracked:
+# they are the study's data and are cited in the paper
