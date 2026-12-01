@@ -328,6 +328,12 @@ def cmd_report(a):
     res["cosine_to_zero"] = dict(p, verdict=verdict_less(p)) if p else None
     md += ["", "## Cosine to 0 vs cosine to 10% (12000 steps)", "",
            f"cosine→0 − cosine→10%: {fmt(p)} → {verdict_less(p)} (Hägele et al.: annealing to zero lowers loss)"]
+    # how much of WSD's lead over cosine-to-10% remains against cosine-to-0
+    res["vs_cosine_to_zero"] = {}
+    for shape in ("linear", "sqrt"):
+        q = paired(wsd(12000, shape, 0.2), cos(12000, 0.0))
+        res["vs_cosine_to_zero"][shape] = dict(q, verdict=verdict_equiv(q)) if q else None
+        md.append(f"WSD {shape} 20% − cosine→0: {fmt(q)} → {verdict_equiv(q)}")
 
     # C6: compute of one trunk + cooldowns vs separate cosine runs (losses: see C2)
     cos_steps = sum(LENGTHS)
