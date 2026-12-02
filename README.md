@@ -1,5 +1,7 @@
 # WSD vs cosine on a single consumer GPU
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24734709.svg)](https://doi.org/10.5281/zenodo.24734709)
+
 A small-scale replication of **Hägele et al. (2024), *Scaling Laws and Compute-Optimal Training Beyond Fixed Training Durations*** ([arXiv:2405.18392](https://arxiv.org/abs/2405.18392)). It asks whether a constant learning rate with a short cooldown (WSD) can replace the cosine schedule when training a 30M-parameter GPT on TinyStories with one RTX 3070 Ti.
 
 See [`PROTOCOL.md`](PROTOCOL.md) for the claims, design and pre-registered decision rules.
@@ -61,3 +63,9 @@ trunk (constant LR) ─────────●──────────
 ```
 
 Before its cooldown, a WSD schedule is identical to the constant schedule. So resuming the trunk's checkpoint (weights, AdamW state and data-sampler state) at the cooldown start, then running the cooldown, gives the same run as training WSD from scratch. One trunk plus four short cooldowns therefore replaces four full-length runs.
+
+## Citing
+
+If you use this code or these results, please cite the archived release:
+
+> Gyakobo, A. (2026). *WSD vs cosine on a single consumer GPU: replication code and results* (v1.0.0). Zenodo. https://doi.org/10.5281/zenodo.24734709
