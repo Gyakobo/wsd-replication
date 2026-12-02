@@ -439,6 +439,10 @@ def figures(runs, lc, lw, cos, wsd, table):
         rows = {k: v for k, v in table[sched].items() if math.isfinite(v)}
         ax.plot(list(rows), list(rows.values()), "o-", color=c, ms=4, label=label)
     ax.set_xscale("log", base=2)
+    grid = sorted(set(table["cosine"]) | set(table["wsd"]))
+    ax.set_xticks(grid)
+    ax.set_xticklabels([f"{x:g}" for x in grid])
+    ax.minorticks_off()
     ax.set_xlabel("peak learning rate")
     ax.set_ylabel("final validation loss (nats)")
     ax.legend(frameon=False, fontsize=8)
