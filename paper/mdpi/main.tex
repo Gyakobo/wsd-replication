@@ -173,7 +173,7 @@ Side & Reproduced & cosine to 0 $-$ cosine to 10\% $= -0.012$; against cosine to
 Checkpoints taken from the 24k-step cosine run at 3k, 6k and 12k steps had losses $0.164$ $[0.152, 0.176]$, $0.169$ $[0.167, 0.170]$ and $0.132$ $[0.130, 0.134]$~nats higher than cosine runs trained to exactly those lengths (Figure~\ref{fig:length}, dashed line). These gaps are more than five times larger than any other difference in the study: a cosine run cannot be stopped early without a large penalty.
 
 \begin{figure}[H]
-\includegraphics[width=0.7\textwidth]{figures/loss_vs_length.png}
+\includegraphics[width=0.7\textwidth]{figures/loss_vs_length.pdf}
 \caption{Final validation loss against training length for cosine (to 10\%) and WSD with 20\% linear and $1-\sqrt{\cdot}$ cooldowns (mean $\pm$ s.d.\ over seeds), and mid-run checkpoints of the 24k-step cosine run (dashed).}
 \label{fig:length}
 \end{figure}
@@ -224,7 +224,7 @@ Cooldown & linear & $1-\sqrt{\cdot}$ \\
 \end{table}
 
 \begin{figure}[H]
-\includegraphics[width=0.62\textwidth]{figures/cooldown_length.png}
+\includegraphics[width=0.62\textwidth]{figures/cooldown_length.pdf}
 \caption{Final validation loss at 12k steps against cooldown length, for both cooldown shapes; the dashed line is cosine (to 10\%).}
 \label{fig:cooldown}
 \end{figure}
@@ -248,7 +248,7 @@ WSD (20\% linear) & 1.8667 & 1.8136 & \textbf{1.7937} & 1.7986 & 1.8482 \\
 \end{table}
 
 \begin{figure}[H]
-\includegraphics[width=0.6\textwidth]{figures/lr_sweep.png}
+\includegraphics[width=0.6\textwidth]{figures/lr_sweep.pdf}
 \caption{Final validation loss at 6k steps against peak learning rate.}
 \label{fig:lr}
 \end{figure}
@@ -258,7 +258,7 @@ WSD (20\% linear) & 1.8667 & 1.8136 & \textbf{1.7937} & 1.7986 & 1.8482 \\
 Covering the four lengths took 45,000 steps with separate cosine runs, and 28,200 steps with one trunk (19,200) plus four 20\% cooldowns (9,000): 63\% of the compute. Since C2 holds at every length, the branched runs are at least as good as the cosine runs they replace. The saving grows with the number of lengths: each additional length costs only its cooldown. Figure~\ref{fig:curves} shows how a cooldown branches off the trunk and drops below the cosine curve.
 
 \begin{figure}[H]
-\includegraphics[width=0.7\textwidth]{figures/curves_12k.png}
+\includegraphics[width=0.7\textwidth]{figures/curves_12k.pdf}
 \caption{Validation loss during training for seed 0 at 12k steps: cosine, the constant-learning-rate trunk, and 20\% cooldowns of both shapes branching from it at step 9,600.}
 \label{fig:curves}
 \end{figure}

@@ -14,5 +14,5 @@ Target: *Algorithms* (MDPI). Move into the MDPI LaTeX template before submitting
 
 1. New Project → Templates → **MDPI Article Template**.
 2. Delete `template.tex`; upload `mdpi/main.tex` and `refs.bib`.
-3. Create a folder `figures/` and upload the four PNGs from `../figures/`.
+3. Create a folder `figures/` and upload the four PDFs from `../figures/`.
 4. Menu → Main document: `main.tex`. Recompile.

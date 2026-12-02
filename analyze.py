@@ -381,7 +381,7 @@ def figures(runs, lc, lw, cos, wsd, table):
 
     fig_dir = os.path.join(HERE, "figures")
     os.makedirs(fig_dir, exist_ok=True)
-    plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
+    plt.rcParams.update({"pdf.fonttype": 42, "font.family": "DejaVu Sans", "font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
     colors = {"cosine": "#2a6fdb", "linear": "#e08a1e", "sqrt": "#1a9e6e", "constant": "#888888"}
 
     def ms(d):
@@ -415,6 +415,7 @@ def figures(runs, lc, lw, cos, wsd, table):
     ax.legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "loss_vs_length.png"), dpi=200)
+    fig.savefig(os.path.join(fig_dir, "loss_vs_length.pdf"))   # vector, for the paper
     plt.close(fig)
 
     # Fig 2: cooldown length at 12k (C4)
@@ -430,6 +431,7 @@ def figures(runs, lc, lw, cos, wsd, table):
     ax.legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "cooldown_length.png"), dpi=200)
+    fig.savefig(os.path.join(fig_dir, "cooldown_length.pdf"))   # vector, for the paper
     plt.close(fig)
 
     # Fig 3: LR sweep (C5)
@@ -448,6 +450,7 @@ def figures(runs, lc, lw, cos, wsd, table):
     ax.legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "lr_sweep.png"), dpi=200)
+    fig.savefig(os.path.join(fig_dir, "lr_sweep.pdf"))   # vector, for the paper
     plt.close(fig)
 
     # Fig 4: loss curves at 12k, seed 0: cosine vs trunk + cooldowns
@@ -477,6 +480,7 @@ def figures(runs, lc, lw, cos, wsd, table):
     ax.legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "curves_12k.png"), dpi=200)
+    fig.savefig(os.path.join(fig_dir, "curves_12k.pdf"))   # vector, for the paper
     plt.close(fig)
     print(f"wrote figures to {fig_dir}/")
 
