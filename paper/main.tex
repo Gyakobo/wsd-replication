@@ -22,14 +22,14 @@
 \title{Choosing a Learning-Rate Schedule on a Small Compute Budget: A Single-GPU Replication of Warmup--Stable--Decay versus Cosine}
 \author{Andrew Gyakobo\\
 \small Independent Researcher, Voorhees, NJ, USA\\
-\small ORCID: 0009-0006-6820-0713\quad \todo{contact e-mail}}
+\small ORCID: 0009-0006-6820-0713\quad andygyakobo@gmail.com}
 \date{}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-The cosine learning-rate schedule is the default for training language models, but it must be told the training length in advance, so every change of length needs a new run. H\"agele et al.\ (2024) proposed replacing it with a warmup--stable--decay (WSD) schedule: a constant learning rate followed by a short cooldown, which can be started from any point of a single run. We test six of their claims on a 30M-parameter GPT trained on TinyStories with one consumer GPU (RTX~3070~Ti, 8~GB), using seed-paired runs, a pre-registered protocol and an equivalence margin of $\pm0.02$~nats. Five claims reproduce. Mid-run checkpoints of a long cosine run are 0.13--0.17~nats worse than cosine runs trained to that length. A 20\% linear cooldown matches or beats a tuned cosine schedule at every length from 3k to 24k steps (by 0.016--0.020~nats). A $1-\sqrt{\cdot}$ cooldown beats a linear one, by a margin that grows with training length. The best WSD peak learning rate is half the best cosine one. One constant-learning-rate run with branched cooldowns reproduces four separately trained lengths for 63\% of the compute. Two results differ in detail: cooldown gains continue up to about 40\% of training rather than saturating at 20\%, and decaying cosine to zero instead of 10\% closes most of the gap to WSD. All code, configurations and results are released.
+The cosine learning-rate schedule is the default for training language models, but it must be told the training length in advance, so every change of length needs a new run. H\"agele et al.\ (2024) proposed replacing it with a warmup--stable--decay (WSD) schedule: a constant learning rate followed by a short cooldown, which can be started from any point of a single run. We test six of their claims on a 30M-parameter GPT trained on TinyStories with one consumer GPU (RTX~3070~Ti, 8~GB), using seed-paired runs, a pre-registered protocol and an equivalence margin of $\pm0.02$~nats. Five claims reproduce. Mid-run checkpoints of a long cosine run are 0.13--0.17~nats worse than cosine runs trained to that length. A 20\% linear cooldown matches or beats a tuned cosine schedule at every length from 3k to 24k steps (by 0.016--0.020~nats). A $1-\sqrt{\cdot}$ cooldown beats a linear one, by a margin that grows with training length. The best WSD peak learning rate is half the best cosine one. One constant-learning-rate run with branched cooldowns reproduces four separately trained lengths for 63\% of the compute. Two results differ in detail: cooldown gains continue up to about 40\% of training rather than saturating at 20\%, and decaying cosine to zero instead of 10\% removes most of WSD's advantage, leaving only a small one for the $1-\sqrt{\cdot}$ cooldown. All code, configurations and results are released.
 \end{abstract}
 
 \noindent\textbf{Keywords:} learning-rate schedule; warmup--stable--decay; cosine annealing; language models; replication; reproducibility; small-scale training
@@ -170,7 +170,7 @@ C3 & Reproduced & sqrt $-$ linear from $-0.0012$ (3k) to $-0.0058$ (24k); gap gr
 C4 & Partly reproduced & 20\% beats cosine (both shapes); 10\% only for $1-\sqrt{\cdot}$; gains continue to 40\% \\
 C5 & Reproduced & Best WSD peak / best cosine peak $= 0.50$ \\
 C6 & Reproduced & 63\% of the compute, same or lower losses \\
-Side & Reproduced & cosine to 0 $-$ cosine to 10\% $= -0.012$ \\
+Side & Reproduced & cosine to 0 $-$ cosine to 10\% $= -0.012$; against cosine to 0, WSD's lead shrinks to $0.003$--$0.007$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -279,14 +279,14 @@ Covering the four lengths took 45,000 steps with separate cosine runs, and 28,20
 
 \subsection{Decaying cosine to zero}
 
-Decaying cosine to zero instead of 10\% lowered the 12k-step loss by $0.0122$ $[0.0098, 0.0146]$~nats. This is most of WSD's lead over cosine to 10\% at that length ($0.0159$). Compared directly, WSD with a 20\% linear cooldown minus cosine to zero is \todo{value from analysis/claims.md, ``WSD linear 20\% $-$ cosine$\to$0''}, and with a $1-\sqrt{\cdot}$ cooldown \todo{value}.
+Decaying cosine to zero instead of 10\% lowered the 12k-step loss by $0.0122$ $[0.0098, 0.0146]$~nats. Against this stronger baseline, most of WSD's advantage disappears. WSD with a 20\% linear cooldown minus cosine to zero is $-0.0026$ $[-0.0053, +0.0001]$: equivalent, and no longer significantly better. With a $1-\sqrt{\cdot}$ cooldown the difference is $-0.0069$ $[-0.0097, -0.0041]$: still equivalent under the margin, but the interval lies entirely below zero, so a small advantage remains (three seeds).
 
 % ---------------------------------------------------------------------------
 \section{Discussion}
 
 \paragraph{What transfers to small scale.} Every qualitative claim we tested holds for a 30M-parameter model trained with 8k-token batches on one consumer GPU. The most practically important ones are also the most robust. Cosine pays a large penalty when stopped early (C1); WSD with a 20\% cooldown is at least as good (C2); and its best learning rate is half of cosine's (C5), so practitioners switching schedules should not reuse their cosine learning rate. Together these make the branching workflow (C6) safe: one constant-learning-rate run can produce well-trained models of several lengths.
 
-\paragraph{What differs.} Two details differ from the original study. First, longer cooldowns kept helping up to about 40\% of training. One plausible reason is batch size: with batches about twelve times smaller, gradient noise is larger, and a longer decay averages out more of it, in line with the river-valley explanation~\cite{wen2024riverValley}. We did not test this directly. Second, much of WSD's advantage over the standard cosine schedule comes from decaying all the way to zero~\cite{bergsma2025straight}: cosine decayed to zero recovered about three quarters of the gap at 12k steps. Comparisons between schedules should therefore state the final learning rate, and ``cosine to 10\%'' is a weaker baseline than it looks.
+\paragraph{What differs.} Two details differ from the original study. First, longer cooldowns kept helping up to about 40\% of training. One plausible reason is batch size: with batches about twelve times smaller, gradient noise is larger, and a longer decay averages out more of it, in line with the river-valley explanation~\cite{wen2024riverValley}. We did not test this directly. Second, most of WSD's advantage over the standard cosine schedule comes from decaying all the way to zero~\cite{bergsma2025straight}. Against cosine decayed to zero, a linear cooldown's lead at 12k steps shrank from $0.016$ to $0.003$~nats and was no longer significant; only the $1-\sqrt{\cdot}$ cooldown kept a small, significant lead ($0.007$). Comparisons between schedules should therefore state the final learning rate, and ``cosine to 10\%'' is a weaker baseline than it looks. WSD's practical case then rests less on lower loss than on flexibility: it gives the same quality without fixing the training length in advance.
 
 \paragraph{Recommendations for small budgets.} For single-GPU training of small language models: use WSD with a $1-\sqrt{\cdot}$ cooldown of 20--40\% of training; tune its peak learning rate separately, starting near half the cosine value; and when several training lengths are needed, train one constant-learning-rate run, save checkpoints, and branch cooldowns from them.
 
