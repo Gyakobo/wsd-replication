@@ -1,6 +1,6 @@
 %  MDPI submission version of ../main.tex, for the journal Algorithms.
 %  Use: on Overleaf, create a project from "MDPI Article Template", delete its template.tex,
-%  upload this file (as main.tex), ../refs.bib and a folder figures/ with the four PNGs
+%  upload this file (as main.tex), ../refs.bib and a folder figures/ with the four PDFs
 %  from ../../figures/. Then set this file as the main document and compile.
 %  LaTeX support: latex@mdpi.com
 \documentclass[algorithms,article,submit,pdftex,oneauthor]{Definitions/mdpi}
@@ -18,14 +18,11 @@
 \daterevised{ }
 \dateaccepted{ }
 \datepublished{ }
-\hreflink{https://doi.org/}
 
 \Title{Choosing a Learning-Rate Schedule on a Small Compute Budget: A Single-GPU Replication of Warmup--Stable--Decay versus Cosine}
-\TitleCitation{Choosing a Learning-Rate Schedule on a Small Compute Budget: A Single-GPU Replication of Warmup--Stable--Decay versus Cosine}
 \newcommand{\orcidauthorA}{0009-0006-6820-0713}
 \Author{Andrew Gyakobo \orcidA{}}
 \AuthorNames{Andrew Gyakobo}
-\AuthorCitation{Gyakobo, A.}
 \address{Independent Researcher, Voorhees, NJ 08043, USA; andygyakobo@gmail.com}
 
 \abstract{The cosine learning-rate schedule, the default for training language models, must know the training length in advance, so each new length needs a new run. H\"agele et al.\ (2024) proposed a warmup--stable--decay (WSD) schedule instead: a constant learning rate followed by a short cooldown that can start from any point of a single run. We test six of their claims on a 30M-parameter GPT trained on TinyStories with one consumer GPU, using seed-paired runs, a pre-registered protocol and an equivalence margin of $\pm$0.02~nats. Five claims reproduce. Mid-run checkpoints of a long cosine run are 0.13--0.17~nats worse than cosine runs trained to that length. A 20\% linear cooldown matches or beats tuned cosine at every length from 3k to 24k steps. A $1-\sqrt{\cdot}$ cooldown beats a linear one, increasingly so with length. The best WSD peak learning rate is half the cosine one. One constant-rate run with branched cooldowns reproduces four training lengths for 63\% of the compute. Two details differ: cooldown gains continue to about 40\% of training, and cosine decayed to zero removes most of WSD's advantage. All code and results are released.}
