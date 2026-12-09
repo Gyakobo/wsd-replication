@@ -40,13 +40,13 @@ from schedules import ScheduleSpec, cooldown_start, factor
 @dataclass
 class TrainConfig:
     # --- schedule (see schedules.py) ---
-    schedule: str = "cosine"        # cosine | constant | wsd
+    schedule: str = "cosine"        # cosine | linear | constant | wsd
     steps: int = 6000
     lr: float = 6e-4                # peak learning rate
     warmup: int = 300
     final_ratio: float = 0.1        # cosine: decay to lr * final_ratio
     cooldown_frac: float = 0.2      # wsd
-    cooldown_shape: str = "sqrt"    # wsd: linear | sqrt
+    cooldown_shape: str = "sqrt"    # wsd: linear | sqrt | cos
     trunk: str = ""                 # wsd: name of a constant-LR trunk run to branch from
     save_at: str = ""               # comma-separated steps at which to save checkpoints
     # --- optimizer (AdamW, same as Hägele et al.) ---
@@ -84,8 +84,8 @@ class TrainConfig:
     def run_name(self):
         if self.name:
             return self.name
-        if self.schedule == "cosine":
-            n = f"cosine{'' if self.final_ratio == 0.1 else f'_to{self.final_ratio:g}'}"
+        if self.schedule in ("cosine", "linear"):
+            n = f"{self.schedule}{'' if self.final_ratio == 0.1 else f'_to{self.final_ratio:g}'}"
         elif self.schedule == "constant":
             n = "constant"
         else:
@@ -97,6 +97,11 @@ class TrainConfig:
             n += f"_L{self.n_layer}d{self.n_embd}"
         if self.batch_size != 32:
             n += f"_bs{self.batch_size}"
+        # v2: tags only appear when a setting differs from v1, so v1 run names are unchanged
+        if self.warmup != 300:
+            n += f"_wu{self.warmup}"
+        if self.weight_decay != 0.1:
+            n += f"_wd{self.weight_decay:g}"
         return f"{n}_s{self.seed}"
 
 
@@ -221,6 +226,7 @@ def save_ckpt(path, model, opt, sampler, step, cfg):
     tmp = path + ".tmp"
     torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), gen=sampler.gen.get_state(),
                     step=step, lr=cfg.lr, warmup=cfg.warmup, seed=cfg.seed,
+                    weight_decay=cfg.weight_decay,
                     batch_size=cfg.batch_size, arch=(cfg.n_layer, cfg.n_head, cfg.n_embd,
                                                      cfg.block_size)), tmp)
     os.replace(tmp, path)   # never leave a half-written checkpoint behind
@@ -238,7 +244,10 @@ def load_branch_start(cfg, model, opt, sampler):
     # cooldown matches the trunk
     mine = dict(lr=cfg.lr, warmup=cfg.warmup, seed=cfg.seed, batch_size=cfg.batch_size,
                 arch=(cfg.n_layer, cfg.n_head, cfg.n_embd, cfg.block_size))
+    mine["weight_decay"] = cfg.weight_decay
     for k, v in mine.items():
+        if k not in ck:           # v1 checkpoints predate the weight-decay field
+            continue
         theirs = tuple(ck[k]) if k == "arch" else ck[k]
         if theirs != v:
             raise ValueError(f"trunk/branch mismatch on {k}: trunk {theirs}, branch {v}")

@@ -8,11 +8,17 @@ A sweep file has a `base` (shared settings) plus `sweep` (lists of values; every
 becomes a run) and/or `runs` (explicit runs merged on top of `base`). Runs execute in file
 order, so put trunks before the branches that need them.
 
-Two conveniences:
-  - lr: BEST_COSINE / BEST_WSD is replaced by the value in configs/best_lr.yaml
-    (written by `python analyze.py pick_lr` after the LR sweep).
+Conveniences:
+  - lr: BEST_COSINE / BEST_WSD (or any BEST_<KEY>) is replaced by the value of <key> in
+    configs/best_lr.yaml (written by `python analyze.py pick_lr` and
+    `python analyze_v2.py pick_lr`).
   - string values may use {placeholders} filled from the run itself, e.g.
         trunk: "constant_lr{lr:g}_steps19200_s{seed}"
+  - v2: `trunk: AUTO` plus `trunk_steps: N` names the constant-LR trunk with this run's own
+    settings (LR, size, batch, warmup, weight decay, seed) and N steps.
+  - v2: if a branch's trunk finished earlier but its checkpoint is gone (e.g. checkpoints/
+    was deleted), the trunk is re-trained just far enough to save every checkpoint this sweep
+    needs from it, into results_retrunk/ so the original trunk results stay untouched.
 
 Each run is a separate `python train.py ...` process, so one crash doesn't kill the sweep.
 Finished runs are skipped, so Ctrl+C and re-running the same command resumes the sweep.
@@ -28,8 +34,10 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BEST_LR_FILE = os.path.join(HERE, "configs", "best_lr.yaml")
-# measured on the RTX 3070 Ti with the 30M model, batch 32 x 256: ~0.1 s per step incl. evals
-SEC_PER_STEP = 0.10
+# measured on the RTX 3070 Ti with the 30M model, batch 32 x 256: 0.11 s per step incl. evals.
+# Other sizes and batches are scaled by parameter count and batch size (rough, for planning).
+SEC_PER_STEP = 0.11
+RETRUNK_DIR = "results_retrunk"
 
 
 def load_best_lr():
@@ -48,6 +56,9 @@ def defaults():
 
 def resolve(run, best):
     run = dict(run)
+    if str(run.get("trunk", "")).upper() == "AUTO":
+        if "trunk_steps" not in run:
+            raise SystemExit(f"trunk: AUTO needs trunk_steps: {run}")
     lr = run.get("lr")
     if isinstance(lr, str) and lr.startswith("BEST_"):
         key = lr[len("BEST_"):].lower()
@@ -58,7 +69,69 @@ def resolve(run, best):
     for k, v in list(run.items()):
         if isinstance(v, str) and "{" in v:
             run[k] = v.format(**{**defaults(), **run})
+    if str(run.get("trunk", "")).upper() == "AUTO":
+        run["trunk"] = trunk_name(run)
+    run.pop("trunk_steps", None)
     return run
+
+
+def config_of(run):
+    from train import TrainConfig
+    return TrainConfig(**run)
+
+
+def trunk_name(run):
+    """Name of the constant-LR trunk a branch with these settings resumes from."""
+    keep = {k: v for k, v in run.items() if k not in ("trunk", "trunk_steps", "save_at",
+                                                      "big_eval_at", "name", "force")}
+    keep.update(schedule="constant", steps=int(run["trunk_steps"]), trunk="")
+    for k in ("cooldown_frac", "cooldown_shape", "final_ratio"):
+        keep.pop(k, None)
+    return config_of(keep).run_name()
+
+
+def branch_ckpt(run):
+    """(trunk name, cooldown-start step, checkpoint path) for a branch run."""
+    from schedules import cooldown_start
+    cfg = config_of(run)
+    start = cooldown_start(cfg.spec())
+    return cfg.trunk, start, os.path.join(cfg.ckpt_dir, cfg.trunk, f"step{start}.pt")
+
+
+def retrunk_runs(runs):
+    """Trunk re-runs needed because a finished trunk's checkpoints are missing."""
+    need = {}
+    # trunks this sweep will actually train (listed, and not finished already)
+    will_train = {config_of(r).run_name() for r in runs
+                  if not os.path.exists(os.path.join(config_of(r).out_dir,
+                                                     config_of(r).run_name() + ".json"))}
+    for r in runs:
+        if not r.get("trunk"):
+            continue
+        name, start, path = branch_ckpt(r)
+        if os.path.exists(path) or name in will_train:
+            continue                       # checkpoint exists, or the trunk trains in this sweep
+        out_json = os.path.join(config_of(r).out_dir, config_of(r).run_name() + ".json")
+        if os.path.exists(out_json):
+            continue                       # branch already done: no checkpoint needed
+        base = {k: v for k, v in r.items() if k not in ("trunk", "cooldown_frac",
+                                                        "cooldown_shape", "final_ratio",
+                                                        "save_at", "big_eval_at", "force")}
+        e = need.setdefault(name, dict(base, schedule="constant", name=name, starts=set()))
+        e["starts"].add(start)
+    out = []
+    for name, e in need.items():
+        starts = sorted(e.pop("starts"))
+        out.append(dict(e, steps=starts[-1], save_at=",".join(map(str, starts)),
+                        out_dir=RETRUNK_DIR, force=True))
+    return out
+
+
+def sec_per_step(run):
+    L = int(run.get("n_layer", 6))
+    d = int(run.get("n_embd", 384))
+    params = 12 * L * d * d + 50304 * d
+    return SEC_PER_STEP * params / (12 * 6 * 384 * 384 + 50304 * 384) * int(run.get("batch_size", 32)) / 32
 
 
 def expand(path, best):
@@ -98,10 +171,13 @@ def main():
 
     best = load_best_lr()
     runs = [r for c in a.configs for r in expand(c, best)]
-    total_h = sum(steps_trained(r) for r in runs) * SEC_PER_STEP / 3600
-    print(f"{len(runs)} runs, about {total_h:.1f} GPU-hours if none are already done\n")
+    retrunks = retrunk_runs(runs)
+    runs = retrunks + runs
+    total_h = sum(steps_trained(r) * sec_per_step(r) for r in runs) / 3600
+    print(f"{len(runs)} runs ({len(retrunks)} trunk re-runs for missing checkpoints), "
+          f"about {total_h:.1f} GPU-hours if none are already done\n")
     for i, r in enumerate(runs, 1):
-        print(f"  {i:3d}. ~{steps_trained(r) * SEC_PER_STEP / 60:4.0f} min  {r}")
+        print(f"  {i:3d}. ~{steps_trained(r) * sec_per_step(r) / 60:4.0f} min  {r}")
     if a.dry_run:
         return
 

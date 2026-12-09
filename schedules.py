@@ -9,9 +9,12 @@ All schedules share the same linear warmup, so for step < warmup they are identi
 
   cosine    warmup, then cosine decay from 1 to `final_ratio` over the remaining steps
             (final_ratio = 0.1 is the common LLM default; 0.0 = "cosine to zero")
+  linear    warmup, then linear decay from 1 to `final_ratio` (0.0 = "linear decay to zero",
+            D2Z, Bergsma et al. 2025)                                          [added in v2]
   constant  warmup, then 1 forever. Used for the trunk run that cooldowns branch from.
   wsd       warmup, constant, then a cooldown to 0 over the last `cooldown_frac` of the steps.
-            The cooldown shape is "linear" (1 - p) or "sqrt" (1 - sqrt(p)), p going 0 -> 1.
+            The cooldown shape is "linear" (1 - p), "sqrt" (1 - sqrt(p)) or, in v2,
+            "cos" (half a cosine, (1 + cos(pi p)) / 2), with p going 0 -> 1.
 
 Key property (tested in tests/test_schedules.py): a WSD schedule equals the constant schedule
 for every step before its cooldown starts, so a WSD run can be resumed from a checkpoint of a
@@ -20,8 +23,8 @@ constant-LR trunk taken at `cooldown_start(spec)`.
 import math
 from dataclasses import dataclass
 
-SCHEDULES = ("cosine", "constant", "wsd")
-SHAPES = ("linear", "sqrt")
+SCHEDULES = ("cosine", "linear", "constant", "wsd")
+SHAPES = ("linear", "sqrt", "cos")
 
 
 @dataclass(frozen=True)
@@ -29,7 +32,7 @@ class ScheduleSpec:
     schedule: str = "cosine"
     steps: int = 6000           # total optimizer steps of the run
     warmup: int = 300
-    final_ratio: float = 0.1    # cosine only
+    final_ratio: float = 0.1    # cosine and linear
     cooldown_frac: float = 0.2  # wsd only: fraction of all steps spent cooling down
     cooldown_shape: str = "sqrt"  # wsd only
 
@@ -60,6 +63,9 @@ def factor(step, spec):
         p = min(1.0, (step - spec.warmup) / max(1, spec.steps - spec.warmup))
         r = spec.final_ratio
         return r + 0.5 * (1.0 - r) * (1.0 + math.cos(math.pi * p))
+    if spec.schedule == "linear":
+        p = min(1.0, (step - spec.warmup) / max(1, spec.steps - spec.warmup))
+        return 1.0 - (1.0 - spec.final_ratio) * p
     # wsd
     cs = cooldown_start(spec)
     if step < cs:
@@ -67,4 +73,6 @@ def factor(step, spec):
     p = min(1.0, (step - cs) / max(1, spec.steps - cs))
     if spec.cooldown_shape == "linear":
         return 1.0 - p
+    if spec.cooldown_shape == "cos":
+        return 0.5 * (1.0 + math.cos(math.pi * p))
     return 1.0 - math.sqrt(p)

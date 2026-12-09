@@ -31,12 +31,20 @@ LR_SEEDS = (0, 1)
 # ---------------------------------------------------------------------------
 # loading
 # ---------------------------------------------------------------------------
-def load(out_dir):
+# v1's setting. v2 runs (other batches, sizes, warmups, weight decays) share results/, so the
+# v1 analysis keeps only runs in this setting; analyze_v2.py reads everything.
+V1_SETTING = dict(n_layer=6, n_head=6, n_embd=384, batch_size=32, warmup=300, weight_decay=0.1,
+                  block_size=256)
+
+
+def load(out_dir, v1_only=True):
     runs = []
     for path in sorted(glob.glob(os.path.join(out_dir, "*.json"))):
         with open(path) as f:
             s = json.load(f)
         s["_csv"] = path[:-5] + ".csv"
+        if v1_only and any(s["config"].get(k, v) != v for k, v in V1_SETTING.items()):
+            continue
         runs.append(s)
     return runs
 
