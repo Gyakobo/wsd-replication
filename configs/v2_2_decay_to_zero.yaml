@@ -1,0 +1,44 @@
+# v2 stage B1 (RQ12): cosine-to-0 and linear-to-0 (D2Z) at 3k, 6k, 12k and 24k steps, seeds 0-4,
+# each at the peak LR tuned for it at 12k (stage A1). Compared with v1's WSD runs (seeds 0-4).
+base: {}
+runs:
+- {schedule: cosine, final_ratio: 0.0, steps: 3000, lr: BEST_COSINE0_12K, seed: 0}
+- {schedule: linear, final_ratio: 0.0, steps: 3000, lr: BEST_LINEAR0_12K, seed: 0}
+- {schedule: cosine, final_ratio: 0.0, steps: 6000, lr: BEST_COSINE0_12K, seed: 0}
+- {schedule: linear, final_ratio: 0.0, steps: 6000, lr: BEST_LINEAR0_12K, seed: 0}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE0_12K, seed: 0}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: BEST_LINEAR0_12K, seed: 0}
+- {schedule: cosine, final_ratio: 0.0, steps: 24000, lr: BEST_COSINE0_12K, seed: 0}
+- {schedule: linear, final_ratio: 0.0, steps: 24000, lr: BEST_LINEAR0_12K, seed: 0}
+- {schedule: cosine, final_ratio: 0.0, steps: 3000, lr: BEST_COSINE0_12K, seed: 1}
+- {schedule: linear, final_ratio: 0.0, steps: 3000, lr: BEST_LINEAR0_12K, seed: 1}
+- {schedule: cosine, final_ratio: 0.0, steps: 6000, lr: BEST_COSINE0_12K, seed: 1}
+- {schedule: linear, final_ratio: 0.0, steps: 6000, lr: BEST_LINEAR0_12K, seed: 1}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE0_12K, seed: 1}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: BEST_LINEAR0_12K, seed: 1}
+- {schedule: cosine, final_ratio: 0.0, steps: 24000, lr: BEST_COSINE0_12K, seed: 1}
+- {schedule: linear, final_ratio: 0.0, steps: 24000, lr: BEST_LINEAR0_12K, seed: 1}
+- {schedule: cosine, final_ratio: 0.0, steps: 3000, lr: BEST_COSINE0_12K, seed: 2}
+- {schedule: linear, final_ratio: 0.0, steps: 3000, lr: BEST_LINEAR0_12K, seed: 2}
+- {schedule: cosine, final_ratio: 0.0, steps: 6000, lr: BEST_COSINE0_12K, seed: 2}
+- {schedule: linear, final_ratio: 0.0, steps: 6000, lr: BEST_LINEAR0_12K, seed: 2}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE0_12K, seed: 2}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: BEST_LINEAR0_12K, seed: 2}
+- {schedule: cosine, final_ratio: 0.0, steps: 24000, lr: BEST_COSINE0_12K, seed: 2}
+- {schedule: linear, final_ratio: 0.0, steps: 24000, lr: BEST_LINEAR0_12K, seed: 2}
+- {schedule: cosine, final_ratio: 0.0, steps: 3000, lr: BEST_COSINE0_12K, seed: 3}
+- {schedule: linear, final_ratio: 0.0, steps: 3000, lr: BEST_LINEAR0_12K, seed: 3}
+- {schedule: cosine, final_ratio: 0.0, steps: 6000, lr: BEST_COSINE0_12K, seed: 3}
+- {schedule: linear, final_ratio: 0.0, steps: 6000, lr: BEST_LINEAR0_12K, seed: 3}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE0_12K, seed: 3}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: BEST_LINEAR0_12K, seed: 3}
+- {schedule: cosine, final_ratio: 0.0, steps: 24000, lr: BEST_COSINE0_12K, seed: 3}
+- {schedule: linear, final_ratio: 0.0, steps: 24000, lr: BEST_LINEAR0_12K, seed: 3}
+- {schedule: cosine, final_ratio: 0.0, steps: 3000, lr: BEST_COSINE0_12K, seed: 4}
+- {schedule: linear, final_ratio: 0.0, steps: 3000, lr: BEST_LINEAR0_12K, seed: 4}
+- {schedule: cosine, final_ratio: 0.0, steps: 6000, lr: BEST_COSINE0_12K, seed: 4}
+- {schedule: linear, final_ratio: 0.0, steps: 6000, lr: BEST_LINEAR0_12K, seed: 4}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE0_12K, seed: 4}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: BEST_LINEAR0_12K, seed: 4}
+- {schedule: cosine, final_ratio: 0.0, steps: 24000, lr: BEST_COSINE0_12K, seed: 4}
+- {schedule: linear, final_ratio: 0.0, steps: 24000, lr: BEST_LINEAR0_12K, seed: 4}

@@ -40,6 +40,26 @@ python sweep.py configs/3_extra_seeds.yaml && python analyze.py report
 
 Sweeps skip finished runs, so you can stop one with Ctrl+C and rerun the same command to resume it. When the main sweep is done, `checkpoints/` can be deleted.
 
+## Extension v2 (pre-registered 2026-12-09)
+
+More experiments for resubmission: cooldown length × batch size, optimal LR per training length,
+tuned decay-to-zero baselines (cosine→0, linear→0), weight decay, a half-cosine cooldown, and a
+12 × 768 (~124M-parameter) model. Design and decision rules: `PROTOCOL.md`, "Extension v2".
+About 81 GPU-hours on the RTX 3070 Ti.
+
+```bash
+python scripts/make_v2_configs.py                 # writes configs/v2_*.yaml (already committed)
+python sweep.py configs/v2_0_pilot.yaml && python analyze_v2.py pilot      # ~10 min
+python sweep.py configs/v2_1a_horizon_lr.yaml configs/v2_1b_batch_lr.yaml configs/v2_1c_gpt2s_lr.yaml
+python analyze_v2.py pick_lr                      # adds the v2 LRs to configs/best_lr.yaml
+python sweep.py configs/v2_2_decay_to_zero.yaml configs/v2_3_batch_cooldown.yaml \
+                configs/v2_4_wd_shapes.yaml configs/v2_5_gpt2s.yaml
+python analyze_v2.py report                       # analysis/claims_v2.md, figures/v2_*
+```
+
+If `checkpoints/` from v1 was deleted, `sweep.py` re-trains the needed v1 trunks automatically
+(listed first in its run plan).
+
 ## Files
 
 | File | What it does |

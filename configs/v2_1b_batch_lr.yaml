@@ -1,0 +1,41 @@
+# v2 stage A2 (RQ11): peak LR of cosine (to 10%) and WSD (20% linear) at batches of 64, 128 and
+# 256 sequences, same token budget as v1's 12k steps (98.3M tokens), warmup scaled to the same
+# number of tokens. Seed 0. The WSD trunks save every cooldown start used in stage B2.
+base: {}
+runs:
+- {schedule: cosine, lr: 0.0012, seed: 0, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: cosine, lr: 0.0024, seed: 0, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: cosine, lr: 0.0048, seed: 0, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: cosine, lr: 0.0096, seed: 0, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: constant, lr: 0.0006, seed: 0, batch_size: 64, steps: 5400, warmup: 150, save_at: '1200,2400,3600,4800,5400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0006, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: constant, lr: 0.0012, seed: 0, batch_size: 64, steps: 5400, warmup: 150, save_at: '1200,2400,3600,4800,5400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: constant, lr: 0.0024, seed: 0, batch_size: 64, steps: 5400, warmup: 150, save_at: '1200,2400,3600,4800,5400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0024, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: constant, lr: 0.0048, seed: 0, batch_size: 64, steps: 5400, warmup: 150, save_at: '1200,2400,3600,4800,5400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0048, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: cosine, lr: 0.0012, seed: 0, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: cosine, lr: 0.0024, seed: 0, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: cosine, lr: 0.0048, seed: 0, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: cosine, lr: 0.0096, seed: 0, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: constant, lr: 0.0006, seed: 0, batch_size: 128, steps: 2700, warmup: 75, save_at: '600,1200,1800,2400,2700'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0006, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: constant, lr: 0.0012, seed: 0, batch_size: 128, steps: 2700, warmup: 75, save_at: '600,1200,1800,2400,2700'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: constant, lr: 0.0024, seed: 0, batch_size: 128, steps: 2700, warmup: 75, save_at: '600,1200,1800,2400,2700'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0024, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: constant, lr: 0.0048, seed: 0, batch_size: 128, steps: 2700, warmup: 75, save_at: '600,1200,1800,2400,2700'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0048, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: cosine, lr: 0.0012, seed: 0, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: cosine, lr: 0.0024, seed: 0, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: cosine, lr: 0.0048, seed: 0, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: cosine, lr: 0.0096, seed: 0, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: constant, lr: 0.0006, seed: 0, batch_size: 256, steps: 1350, warmup: 38, save_at: '300,600,900,1200,1350'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0006, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: constant, lr: 0.0012, seed: 0, batch_size: 256, steps: 1350, warmup: 38, save_at: '300,600,900,1200,1350'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: constant, lr: 0.0024, seed: 0, batch_size: 256, steps: 1350, warmup: 38, save_at: '300,600,900,1200,1350'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0024, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: constant, lr: 0.0048, seed: 0, batch_size: 256, steps: 1350, warmup: 38, save_at: '300,600,900,1200,1350'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: 0.0048, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}

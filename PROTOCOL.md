@@ -88,3 +88,88 @@ The outcome is the paired difference in final loss (nats), reported as the mean 
 ## Change log
 
 - (none yet)
+
+---
+
+# Extension v2 (written 2026-12-09, before any v2 run)
+
+v1 was rejected by *Algorithms* without a stated reason. v2 adds experiments, all decided here
+before any v2 run. v1's runs, decision rules and verdicts are unchanged; v2 reuses v1 runs where
+the setting is identical.
+
+## Scope, and overlap with the loss-curve-laws study
+
+The same author's study of loss-curve laws (github.com/Gyakobo/loss-curve-laws, Zenodo
+10.5281/zenodo.24991393, under review) trains this GPT on TinyStories and FineWeb-Edu at
+4×256, 6×384, 8×512 and 10×640, at batch 32 × 256 and weight decay 0.1, and fits laws to the
+loss curves. To keep the two studies distinct, v2 varies only what that study holds fixed:
+**batch size, peak LR per horizon, the decay-to-zero baselines' own LRs, weight decay and the
+cooldown shape**, plus one model size it does not use (**12×768**). No v2 run repeats one of
+its configurations, and no result of it is used here. The paper cites it and says so.
+
+## Research questions and decision rules
+
+Statistics, margin (±0.02 nats) and verdict wording as in v1 (paired by seed, 95% t-intervals).
+
+- **RQ9 – optimal LR vs horizon** (Bjorck et al., ICLR 2025: longer training needs a smaller LR).
+  LR sweeps at 3k, 12k and 24k steps (stage A1; 6k is v1's sweep), cosine {1.2, 2.4, 4.8}e-3 and
+  WSD-20%-linear {0.6, 1.2, 2.4}e-3, seeds 0–1. *Reproduced* for a schedule if its best LR at 24k
+  is lower than at 3k; *contradicted* if higher; same grid point = *inconclusive* (grid ×2).
+  Also reported: the WSD/cosine best-LR ratio per horizon (v1 C5: 0.5 at 6k).
+- **RQ10 – C2 with per-horizon tuning.** Best WSD minus best cosine at each horizon, seeds 0–1:
+  descriptive only (two seeds), reported with both per-seed differences.
+- **RQ11 – cooldown length × batch size** (tests v1's own explanation that small batches favour
+  longer cooldowns). Batches of 32 (v1), 64, 128 and 256 sequences at a fixed budget of 98.3M
+  tokens (v1's 12k steps), warmup fixed in tokens (300 steps at batch 32). Each batch's peak LRs
+  are tuned (stage A2, seed 0): cosine {1.2, 2.4, 4.8, 9.6}e-3, WSD {0.6, 1.2, 2.4, 4.8}e-3.
+  Cooldowns of 10/20/40/60/80 %, linear and 1−sqrt, seeds 0–2 (stage B2; batch 32 reuses v1
+  and adds 80 %). Primary test: Δ(b) = loss(40 %) − loss(20 %), paired within batch;
+  *reproduced* if Δ(256) − Δ(32) has a 95% interval entirely above 0 (Welch-style, df =
+  min(n)−1), for each shape separately; also reported: whether Δ rises monotonically with
+  batch, and the best cooldown fraction per batch.
+- **RQ12 – WSD against decay-to-zero baselines.** Cosine-to-0 and linear-to-0 (D2Z; Bergsma et al.,
+  ICLR 2025), each at its own LR tuned at 12k (stage A1: {1.2, 2.4, 4.8}e-3, seeds 0–1), at 3k,
+  6k, 12k and 24k steps, seeds 0–4 (stage B1). Compared with v1's WSD (20%, both shapes,
+  seeds 0–4) by the equivalence rule. This settles v1's open point that cosine-to-0 removes
+  most of WSD's lead.
+- **RQ13 – weight decay.** Weight decay 0 and 0.3 (v1: 0.1) for cosine-to-10% and WSD 1−sqrt 20%
+  at 12k, seeds 0–2, at v1's LRs (not re-tuned; stated as a limitation). Equivalence verdict per
+  weight decay; does the WSD-vs-cosine verdict change?
+- **RQ14 – a larger model.** 12×768 (~124M parameters), 12k steps. LRs from a 6k-step sweep
+  (stage A3, seed 0): cosine and WSD {3, 6, 12}e-4. Then seeds 0–2: C2 (equivalence), C3
+  (sqrt beats linear), cosine-to-0 vs cosine-to-10%, WSD vs cosine-to-0, and the best-LR ratio.
+- **RQ15 – cooldown shape.** A half-cosine cooldown, (1 + cos πp)/2, beside linear and 1−sqrt at
+  20% and 40% of 12k steps, seeds 0–4. Direction-neutral verdicts: which shape is lower, if
+  either clearly is.
+
+**Grid-edge rule (all LR sweeps):** if a best LR lies at the edge of its grid, one more LR is
+added beyond that edge (same seeds) before stage B, and the pick is redone.
+
+**Checkpoints:** where a v1 trunk's checkpoint is gone, `sweep.py` re-trains that trunk up to the
+needed cooldown start (into results_retrunk/). In bf16 on the GPU this is not bit-identical to the
+original trunk, so such branches are statistically, not exactly, the v1 trunk's continuations.
+`tests/test_v2.py` checks exact equality of branch and from-scratch runs with the new settings
+(weight decay 0, scaled warmup, cosine cooldown) in fp32 on CPU.
+
+## Runs and compute
+
+`python scripts/make_v2_configs.py` writes the sweep files. Estimates (RTX 3070 Ti, 0.11 s/step
+at batch 32, scaled by batch and parameter count; refined by the pilot):
+
+| file | stage | GPU-hours |
+|---|---|---|
+| v2_0_pilot.yaml | timing, branch check | 0.1 |
+| v2_1a_horizon_lr.yaml | A1: RQ9, RQ10, LRs for RQ12 | 11.7 |
+| v2_1b_batch_lr.yaml | A2: LRs for RQ11 | 9.2 |
+| v2_1c_gpt2s_lr.yaml | A3: LRs for RQ14 | 4.5 |
+| v2_2_decay_to_zero.yaml | B1: RQ12 | 12.7 |
+| v2_3_batch_cooldown.yaml | B2: RQ11 | 21.9 |
+| v2_4_wd_shapes.yaml | B3, B4: RQ13, RQ15 | 6.1 |
+| v2_5_gpt2s.yaml | B5: RQ14 | 14.5 |
+| **total** | | **~81** |
+
+Order: pilot; A1–A3; `python analyze_v2.py pick_lr`; B1–B5; `python analyze_v2.py report`.
+
+## Changes after data collection (v2)
+
+- (none yet)

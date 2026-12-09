@@ -1,0 +1,13 @@
+# v2 stage A3 (RQ14): peak LR of cosine and WSD for a 12 x 768 GPT (~124M parameters, the
+# GPT-2-small shape, not used in any other study of this setup), 6k steps, seed 0.
+base: {}
+runs:
+- {schedule: cosine, steps: 6000, lr: 0.0003, seed: 0, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: constant, steps: 4800, lr: 0.0003, seed: 0, save_at: '4800', n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: 0.0003, seed: 0, trunk: AUTO, trunk_steps: 4800, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: cosine, steps: 6000, lr: 0.0006, seed: 0, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: constant, steps: 4800, lr: 0.0006, seed: 0, save_at: '4800', n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: 0.0006, seed: 0, trunk: AUTO, trunk_steps: 4800, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: cosine, steps: 6000, lr: 0.0012, seed: 0, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: constant, steps: 4800, lr: 0.0012, seed: 0, save_at: '4800', n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 4800, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}

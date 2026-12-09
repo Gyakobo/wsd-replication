@@ -1,0 +1,118 @@
+# v2 stage B2 (RQ11): cooldown length (10/20/40/60/80%, linear and 1-sqrt) at each batch size,
+# seeds 0-2, each batch at its own tuned LRs; plus the 80% cooldown at batch 32 (v1 had 5-60%).
+base: {}
+runs:
+- {schedule: cosine, lr: BEST_COSINE_BS64, seed: 0, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: constant, lr: BEST_WSD_BS64, seed: 0, batch_size: 64, steps: 5400, warmup: 150, save_at: '1200,2400,3600,4800,5400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, lr: BEST_WSD_BS64, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: cosine, lr: BEST_COSINE_BS64, seed: 1, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: constant, lr: BEST_WSD_BS64, seed: 1, batch_size: 64, steps: 5400, warmup: 150, save_at: '1200,2400,3600,4800,5400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, lr: BEST_WSD_BS64, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: cosine, lr: BEST_COSINE_BS64, seed: 2, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: constant, lr: BEST_WSD_BS64, seed: 2, batch_size: 64, steps: 5400, warmup: 150, save_at: '1200,2400,3600,4800,5400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, lr: BEST_WSD_BS64, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, steps: 6000, warmup: 150}
+- {schedule: cosine, lr: BEST_COSINE_BS128, seed: 0, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: constant, lr: BEST_WSD_BS128, seed: 0, batch_size: 128, steps: 2700, warmup: 75, save_at: '600,1200,1800,2400,2700'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, lr: BEST_WSD_BS128, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: cosine, lr: BEST_COSINE_BS128, seed: 1, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: constant, lr: BEST_WSD_BS128, seed: 1, batch_size: 128, steps: 2700, warmup: 75, save_at: '600,1200,1800,2400,2700'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, lr: BEST_WSD_BS128, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: cosine, lr: BEST_COSINE_BS128, seed: 2, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: constant, lr: BEST_WSD_BS128, seed: 2, batch_size: 128, steps: 2700, warmup: 75, save_at: '600,1200,1800,2400,2700'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, lr: BEST_WSD_BS128, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, steps: 3000, warmup: 75}
+- {schedule: cosine, lr: BEST_COSINE_BS256, seed: 0, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: constant, lr: BEST_WSD_BS256, seed: 0, batch_size: 256, steps: 1350, warmup: 38, save_at: '300,600,900,1200,1350'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, lr: BEST_WSD_BS256, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: cosine, lr: BEST_COSINE_BS256, seed: 1, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: constant, lr: BEST_WSD_BS256, seed: 1, batch_size: 256, steps: 1350, warmup: 38, save_at: '300,600,900,1200,1350'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, lr: BEST_WSD_BS256, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: cosine, lr: BEST_COSINE_BS256, seed: 2, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: constant, lr: BEST_WSD_BS256, seed: 2, batch_size: 256, steps: 1350, warmup: 38, save_at: '300,600,900,1200,1350'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.1, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.6, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.1, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.6, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, lr: BEST_WSD_BS256, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, steps: 1500, warmup: 38}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, steps: 12000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, steps: 12000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, steps: 12000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, steps: 12000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.8, steps: 12000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.8, steps: 12000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 19200}

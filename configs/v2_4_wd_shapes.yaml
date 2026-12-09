@@ -1,0 +1,53 @@
+# v2 stage B3 (RQ13): weight decay 0 and 0.3 (v1: 0.1) for cosine and WSD (1-sqrt 20%) at 12k,
+# seeds 0-2, at v1's LRs. Stage B4 (RQ15): a half-cosine cooldown shape beside linear and 1-sqrt
+# at 20% and 40% of 12k steps, seeds 0-4 (v1 runs are reused where they exist).
+base: {}
+runs:
+- {schedule: cosine, steps: 12000, lr: 0.0024, weight_decay: 0.0, seed: 0}
+- {schedule: constant, steps: 9600, lr: 0.0012, weight_decay: 0.0, seed: 0, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, weight_decay: 0.0, seed: 0, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, weight_decay: 0.0, seed: 1}
+- {schedule: constant, steps: 9600, lr: 0.0012, weight_decay: 0.0, seed: 1, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, weight_decay: 0.0, seed: 1, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, weight_decay: 0.0, seed: 2}
+- {schedule: constant, steps: 9600, lr: 0.0012, weight_decay: 0.0, seed: 2, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, weight_decay: 0.0, seed: 2, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, weight_decay: 0.3, seed: 0}
+- {schedule: constant, steps: 9600, lr: 0.0012, weight_decay: 0.3, seed: 0, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, weight_decay: 0.3, seed: 0, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, weight_decay: 0.3, seed: 1}
+- {schedule: constant, steps: 9600, lr: 0.0012, weight_decay: 0.3, seed: 1, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, weight_decay: 0.3, seed: 1, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, weight_decay: 0.3, seed: 2}
+- {schedule: constant, steps: 9600, lr: 0.0012, weight_decay: 0.3, seed: 2, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, weight_decay: 0.3, seed: 2, trunk: AUTO, trunk_steps: 9600}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 3, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 3, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 3, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 3, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 3, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 3, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 4, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 4, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, seed: 4, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 4, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 4, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: 0.0012, seed: 4, trunk: AUTO, trunk_steps: 19200}

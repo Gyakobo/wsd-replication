@@ -1,0 +1,50 @@
+# v2 stage A1 (RQ9, RQ10): peak-LR sweeps at 3k, 12k and 24k steps (6k is v1's LR sweep), and
+# the LR of the decay-to-zero baselines at 12k. Seeds 0-1. Batch 32 x 256 as in v1.
+base: {}
+runs:
+- {schedule: constant, steps: 19200, lr: 0.0006, seed: 0, save_at: '2400,9600,19200'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 3000, lr: 0.0006, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: 0.0006, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 24000, lr: 0.0006, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: constant, steps: 19200, lr: 0.0024, seed: 0, save_at: '2400,9600,19200'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 3000, lr: 0.0024, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: 0.0024, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 24000, lr: 0.0024, seed: 0, trunk: AUTO, trunk_steps: 19200}
+- {schedule: cosine, steps: 3000, lr: 0.0012, seed: 0}
+- {schedule: cosine, steps: 12000, lr: 0.0012, seed: 0}
+- {schedule: cosine, steps: 24000, lr: 0.0012, seed: 0}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: 0.0012, seed: 0}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: 0.0012, seed: 0}
+- {schedule: cosine, steps: 3000, lr: 0.0024, seed: 0}
+- {schedule: cosine, steps: 12000, lr: 0.0024, seed: 0}
+- {schedule: cosine, steps: 24000, lr: 0.0024, seed: 0}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: 0.0024, seed: 0}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: 0.0024, seed: 0}
+- {schedule: cosine, steps: 3000, lr: 0.0048, seed: 0}
+- {schedule: cosine, steps: 12000, lr: 0.0048, seed: 0}
+- {schedule: cosine, steps: 24000, lr: 0.0048, seed: 0}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: 0.0048, seed: 0}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: 0.0048, seed: 0}
+- {schedule: constant, steps: 19200, lr: 0.0006, seed: 1, save_at: '2400,9600,19200'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 3000, lr: 0.0006, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: 0.0006, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 24000, lr: 0.0006, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: constant, steps: 19200, lr: 0.0024, seed: 1, save_at: '2400,9600,19200'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 3000, lr: 0.0024, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: 0.0024, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 24000, lr: 0.0024, seed: 1, trunk: AUTO, trunk_steps: 19200}
+- {schedule: cosine, steps: 3000, lr: 0.0012, seed: 1}
+- {schedule: cosine, steps: 12000, lr: 0.0012, seed: 1}
+- {schedule: cosine, steps: 24000, lr: 0.0012, seed: 1}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: 0.0012, seed: 1}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: 0.0012, seed: 1}
+- {schedule: cosine, steps: 3000, lr: 0.0024, seed: 1}
+- {schedule: cosine, steps: 12000, lr: 0.0024, seed: 1}
+- {schedule: cosine, steps: 24000, lr: 0.0024, seed: 1}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: 0.0024, seed: 1}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: 0.0024, seed: 1}
+- {schedule: cosine, steps: 3000, lr: 0.0048, seed: 1}
+- {schedule: cosine, steps: 12000, lr: 0.0048, seed: 1}
+- {schedule: cosine, steps: 24000, lr: 0.0048, seed: 1}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: 0.0048, seed: 1}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: 0.0048, seed: 1}

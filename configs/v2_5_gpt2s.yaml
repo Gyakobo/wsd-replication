@@ -1,0 +1,19 @@
+# v2 stage B5 (RQ14): the core comparison (C2/C3 and cosine-to-0) at the 12 x 768 size, 12k steps,
+# seeds 0-2, at its stage-A3 LRs.
+base: {}
+runs:
+- {schedule: cosine, steps: 12000, lr: BEST_COSINE_GPT2S, seed: 0, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE_GPT2S, seed: 0, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: constant, steps: 9600, lr: BEST_WSD_GPT2S, seed: 0, save_at: '9600', n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_GPT2S, seed: 0, trunk: AUTO, trunk_steps: 9600, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_GPT2S, seed: 0, trunk: AUTO, trunk_steps: 9600, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: cosine, steps: 12000, lr: BEST_COSINE_GPT2S, seed: 1, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE_GPT2S, seed: 1, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: constant, steps: 9600, lr: BEST_WSD_GPT2S, seed: 1, save_at: '9600', n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_GPT2S, seed: 1, trunk: AUTO, trunk_steps: 9600, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_GPT2S, seed: 1, trunk: AUTO, trunk_steps: 9600, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: cosine, steps: 12000, lr: BEST_COSINE_GPT2S, seed: 2, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE_GPT2S, seed: 2, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: constant, steps: 9600, lr: BEST_WSD_GPT2S, seed: 2, save_at: '9600', n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_GPT2S, seed: 2, trunk: AUTO, trunk_steps: 9600, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_GPT2S, seed: 2, trunk: AUTO, trunk_steps: 9600, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8}

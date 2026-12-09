@@ -1,0 +1,11 @@
+# v2 pilot (~10 min): timing at batch 256 and at the 12 x 768 size (checks it fits in 8 GB), and a
+# branch with weight decay 0, scaled warmup and the new cosine cooldown shape against the same run
+# from scratch. Then: python analyze_v2.py pilot
+base: {}
+runs:
+- {schedule: cosine, steps: 200, lr: 0.0024, warmup: 38, batch_size: 256, out_dir: results_pilot_v2, ckpt_dir: checkpoints_pilot_v2}
+- {schedule: cosine, steps: 200, lr: 0.0006, n_layer: 12, n_head: 12, n_embd: 768, micro_batch: 8, out_dir: results_pilot_v2, ckpt_dir: checkpoints_pilot_v2}
+- {schedule: constant, steps: 480, lr: 0.0012, weight_decay: 0.0, warmup: 150, save_at: '360', out_dir: results_pilot_v2, ckpt_dir: checkpoints_pilot_v2}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.25, steps: 480, lr: 0.0012, weight_decay: 0.0, warmup: 150, trunk: AUTO, trunk_steps: 480, out_dir: results_pilot_v2, ckpt_dir: checkpoints_pilot_v2}
+- {schedule: wsd, cooldown_shape: cos, cooldown_frac: 0.25, steps: 480, lr: 0.0012, weight_decay: 0.0, warmup: 150, out_dir: results_pilot_v2, ckpt_dir: checkpoints_pilot_v2}
+- {schedule: linear, final_ratio: 0.0, steps: 480, lr: 0.0012, out_dir: results_pilot_v2, ckpt_dir: checkpoints_pilot_v2}
