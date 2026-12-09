@@ -23,8 +23,9 @@ BEST_LR_FILE = os.path.join(HERE, "configs", "best_lr.yaml")
 LENGTHS = [3000, 6000, 12000, 24000]
 BATCHES = [32, 64, 128, 256]
 FRACS = [0.1, 0.2, 0.4, 0.6, 0.8]
-BASE = dict(n_layer=6, n_embd=384, batch_size=32, warmup=300, weight_decay=0.1)
-GPT2S = dict(n_layer=12, n_embd=768, batch_size=32, warmup=300, weight_decay=0.1)
+BASE = dict(n_layer=6, n_embd=384, batch_size=32, warmup=300, weight_decay=0.1, data_dir="data")
+GPT2S = dict(BASE, n_layer=12, n_embd=768)
+WT = dict(BASE, data_dir="data/wt103")
 V1_LR = dict(cosine=0.0024, wsd=0.0012)
 
 
@@ -151,6 +152,9 @@ def lr_tables(R):
         for lr in (6e-4, 1.2e-3, 2.4e-3, 4.8e-3, 9.6e-3):
             add(f"cosine_bs{b}", lr, {s: v for s, v in R.cosine(steps, lr, setting=st).items() if s == 0}, 1)
             add(f"wsd_bs{b}", lr, {s: v for s, v in R.wsd(steps, lr, "linear", 0.2, setting=st).items() if s == 0}, 1)
+    for lr in (3e-4, 6e-4, 1.2e-3, 2.4e-3, 4.8e-3, 9.6e-3):
+        add("cosine_wt103", lr, {s: v for s, v in R.cosine(6000, lr, setting=WT).items() if s == 0}, 1)
+        add("wsd_wt103", lr, {s: v for s, v in R.wsd(6000, lr, "linear", 0.2, setting=WT).items() if s == 0}, 1)
     for lr in (1.5e-4, 3e-4, 6e-4, 1.2e-3, 2.4e-3):
         add("cosine_gpt2s", lr, {s: v for s, v in R.cosine(6000, lr, setting=GPT2S).items() if s == 0}, 1)
         add("wsd_gpt2s", lr, {s: v for s, v in R.wsd(6000, lr, "linear", 0.2, setting=GPT2S).items() if s == 0}, 1)
@@ -191,7 +195,7 @@ def cmd_pilot(a):
     for r in R.all:
         print(f"{r['name']:60s} final {final(r):.4f}  "
               f"{r['minutes'] * 60 / max(1, r['steps_trained']):.3f} s/step  peak mem {r['peak_mem_gb']} GB")
-    br = [r for r in R.all if r["config"]["trunk"]]
+    br = [r for r in R.all if r["config"]["trunk"] and r["config"]["schedule"] == "wsd"]
     sc = [r for r in R.all if r["config"]["schedule"] == "wsd" and not r["config"]["trunk"]]
     if br and sc:
         d = final(br[0]) - final(sc[0])
@@ -364,6 +368,91 @@ def cmd_report(a):
                               sqrt_minus_linear=dict(ps[2], verdict=verdict_dir(ps[2])) if ps[2] else None)
         md.append(f"| {f:.0%} | " + " | ".join(f"{fmt(p)} {verdict_dir(p)}" if p else "–" for p in ps) + " |")
 
+    # RQ16: warmup length
+    md += ["", "## RQ16. Does warmup length change the WSD-vs-cosine verdict? (12k, seeds 0–2)", "",
+           "| warmup | WSD sqrt 20% − cosine | verdict | cosine − cosine(300) | WSD − WSD(300) |",
+           "|---|---|---|---|---|"]
+    res["RQ16"] = {}
+    c300 = {s: v for s, v in R.cosine(12000, V1_LR["cosine"]).items() if s in (0, 1, 2)}
+    w300 = {s: v for s, v in R.wsd(12000, V1_LR["wsd"], "sqrt", 0.2).items() if s in (0, 1, 2)}
+    for wu in (100, 300, 1000, 3000):
+        st = dict(BASE, warmup=wu)
+        c = {s: v for s, v in R.cosine(12000, V1_LR["cosine"], setting=st).items() if s in (0, 1, 2)}
+        w = {s: v for s, v in R.wsd(12000, V1_LR["wsd"], "sqrt", 0.2, setting=st).items() if s in (0, 1, 2)}
+        p, pc, pw = paired(w, c), paired(c, c300), paired(w, w300)
+        res["RQ16"][wu] = dict(wsd_minus_cosine=dict(p, verdict=verdict_equiv(p)) if p else None,
+                               cosine_vs_300=pc, wsd_vs_300=pw)
+        md.append(f"| {wu} | {fmt(p)} | {verdict_equiv(p)} | {fmt(pc) if wu != 300 else '–'} | "
+                  f"{fmt(pw) if wu != 300 else '–'} |")
+
+    # RQ17: 48k steps
+    lc0, ll0 = best.get("cosine0_12k"), best.get("linear0_12k")
+    L = 48000
+    md += ["", "## RQ17. Four times longer: 48k steps (393M tokens; seeds 0–2)", "",
+           "| comparison | difference | verdict |", "|---|---|---|"]
+    res["RQ17"] = {}
+    long = {r["config"]["seed"]: r for r in R.sel(schedule="cosine", steps=L, lr=V1_LR["cosine"], final_ratio=0.1)}
+    rows = []
+    for mid in (6000, 12000, 24000):
+        m = {s: r["big_evals"].get(str(mid)) for s, r in long.items() if r["big_evals"].get(str(mid)) is not None}
+        rows.append((f"C1: 48k cosine at {mid // 1000}k − cosine trained to {mid // 1000}k",
+                     paired(m, R.cosine(mid, V1_LR["cosine"])), verdict_greater))
+    c10 = R.cosine(L, V1_LR["cosine"])
+    wl, ws = R.wsd(L, V1_LR["wsd"], "linear", 0.2), R.wsd(L, V1_LR["wsd"], "sqrt", 0.2)
+    rows += [("C2: WSD linear 20% − cosine", paired(wl, c10), verdict_equiv),
+             ("C3: sqrt 20% − linear 20%", paired(ws, wl), verdict_less)]
+    if lc0:
+        rows.append(("WSD sqrt 20% − cosine→0", paired(ws, R.cosine(L, lc0, 0.0)), verdict_equiv))
+    if ll0:
+        rows.append(("WSD sqrt 20% − linear→0", paired(ws, R.linear0(L, ll0)), verdict_equiv))
+    for name, p, vf in rows:
+        res["RQ17"][name] = dict(p, verdict=vf(p)) if p else None
+        md.append(f"| {name} | {fmt(p)} | {vf(p)} |")
+
+    # RQ18: WikiText-103
+    lc, lw = best.get("cosine_wt103"), best.get("wsd_wt103")
+    md += ["", "## RQ18. A second corpus: WikiText-103 (12k steps, seeds 0–2)", ""]
+    res["RQ18"] = {}
+    if lc and lw:
+        c10, c0, l0 = R.cosine(12000, lc, setting=WT), R.cosine(12000, lc, 0.0, setting=WT), R.linear0(12000, lc, setting=WT)
+        wl, ws = R.wsd(12000, lw, "linear", 0.2, setting=WT), R.wsd(12000, lw, "sqrt", 0.2, setting=WT)
+        ws4 = R.wsd(12000, lw, "sqrt", 0.4, setting=WT)
+        rows = [("C2: WSD linear 20% − cosine", paired(wl, c10), verdict_equiv),
+                ("C3: sqrt 20% − linear 20%", paired(ws, wl), verdict_less),
+                ("side: cosine→0 − cosine→10%", paired(c0, c10), verdict_less),
+                ("WSD sqrt 20% − cosine→0", paired(ws, c0), verdict_equiv),
+                ("WSD sqrt 20% − linear→0", paired(ws, l0), verdict_equiv),
+                ("cooldown 40% − 20% (1−sqrt)", paired(ws4, ws), verdict_dir)]
+        md += [f"Best LRs: cosine {lc:g}, WSD {lw:g} (ratio {lw / lc:.2f}).", "",
+               "| comparison | difference | verdict |", "|---|---|---|"]
+        for name, p, vf in rows:
+            res["RQ18"][name] = dict(p, verdict=vf(p)) if p else None
+            md.append(f"| {name} | {fmt(p)} | {vf(p)} |")
+        res["RQ18"]["lr_ratio"] = lw / lc
+
+    # RQ19: rewarming a finished cosine run vs WSD's continuation
+    md += ["", "## RQ19. Extending a finished 12k run to 24k: re-warmed cosine vs WSD (seeds 0–2)", "",
+           "| re-warmup | rewarm − WSD sqrt 20% (24k) | verdict | rewarm − cosine trained for 24k | spike (nats) |",
+           "|---|---|---|---|---|"]
+    res["RQ19"] = {}
+    w24 = R.wsd(24000, V1_LR["wsd"], "sqrt", 0.2)
+    c24 = R.cosine(24000, V1_LR["cosine"])
+    for rw in (300, 1200):
+        rs = R.sel(schedule="rewarm", steps=24000, lr=V1_LR["cosine"], rewarm=rw, base_steps=12000)
+        d = {r["config"]["seed"]: final(r) for r in rs if not r.get("diverged")}
+        spikes = []
+        for r in rs:
+            cv = A.curve(r)
+            v0 = [x["val_loss"] for x in cv if x["step"] == 12000]
+            after = [x["val_loss"] for x in cv if 12000 < x["step"] <= 12000 + rw + 2000]
+            if v0 and after:
+                spikes.append(max(after) - v0[0])
+        p1, p2 = paired(d, w24), paired(d, c24)
+        sp = sum(spikes) / len(spikes) if spikes else float("nan")
+        res["RQ19"][rw] = dict(minus_wsd=dict(p1, verdict=verdict_greater(p1)) if p1 else None,
+                               minus_cosine24k=p2, spike=sp)
+        md.append(f"| {rw} | {fmt(p1)} | {verdict_greater(p1)} | {fmt(p2)} | {sp:+.4f} |")
+
     os.makedirs(os.path.join(HERE, "analysis"), exist_ok=True)
     with open(os.path.join(HERE, "analysis", "claims_v2.md"), "w") as f:
         f.write("\n".join(md) + "\n")
@@ -484,6 +573,66 @@ def figures(R, best, tables, res):
     axes[2].axhline(0, color="#888", lw=0.8, ls="--")
     axes[2].set_title("cooldown shapes (12k steps)", fontsize=9)
     save(fig, "v2_wd_size_shapes")
+
+    # 5. forest plot: WSD (1-sqrt 20%) minus each baseline, across every setting
+    items = []
+    def add(label, p):
+        if p and p.get("n", 0) >= 2:
+            items.append((label, p))
+    for L, d in res.get("RQ12", {}).items():
+        add(f"TinyStories {int(L) // 1000}k: − cosine→0", d.get("sqrt_vs_cos0"))
+        add(f"TinyStories {int(L) // 1000}k: − linear→0", d.get("sqrt_vs_lin0"))
+    for k in ("WSD sqrt 20% − cosine→0", "WSD sqrt 20% − linear→0"):
+        add(f"TinyStories 48k: − {k.split('− ')[1]}", res.get("RQ17", {}).get(k))
+        add(f"WikiText-103 12k: − {k.split('− ')[1]}", res.get("RQ18", {}).get(k))
+    add("124M model 12k: − cosine→0", res.get("RQ14", {}).get("WSD sqrt 20% − cosine→0"))
+    for wd, d in res.get("RQ13", {}).items():
+        add(f"weight decay {wd}: − cosine→10%", d)
+    for wu, d in res.get("RQ16", {}).items():
+        add(f"warmup {wu}: − cosine→10%", d.get("wsd_minus_cosine"))
+    if items:
+        fig, ax = plt.subplots(figsize=(6.2, 0.28 * len(items) + 1.2))
+        y = list(range(len(items)))[::-1]
+        ax.errorbar([p["mean"] for _, p in items], y,
+                    xerr=[[p["mean"] - p["lo"] for _, p in items], [p["hi"] - p["mean"] for _, p in items]],
+                    fmt="o", ms=3.5, color=C["sqrt"], capsize=2.5)
+        ax.axvline(0, color="#888", lw=0.8)
+        ax.axvspan(-MARGIN, MARGIN, color="#eeeeee", zorder=0)
+        ax.set_yticks(y)
+        ax.set_yticklabels([lab for lab, _ in items], fontsize=7.5)
+        ax.set_xlabel("WSD (1−sqrt 20%) minus baseline, nats (95% CI); grey = ±0.02 margin")
+        save(fig, "v2_forest")
+
+    # 6. re-warming vs WSD continuation, seed 0
+    curves = []
+    for rw in (300, 1200):
+        rs = [r for r in R.sel(schedule="rewarm", steps=24000, lr=V1_LR["cosine"], rewarm=rw, base_steps=12000)
+              if r["config"]["seed"] == 0]
+        if rs:
+            curves.append((f"cosine 12k, re-warmed ({rw} steps) to 24k", rs[0], None))
+    wb = [r for r in R.sel(None, True, schedule="wsd", steps=24000, lr=V1_LR["wsd"],
+                           cooldown_shape="sqrt", cooldown_frac=0.2) if r["config"]["seed"] == 0]
+    tr = [r for r in R.sel(schedule="constant", steps=19200, lr=V1_LR["wsd"]) if r["config"]["seed"] == 0]
+    c24 = [r for r in R.sel(schedule="cosine", steps=24000, lr=V1_LR["cosine"], final_ratio=0.1)
+           if r["config"]["seed"] == 0]
+    if curves:
+        fig, ax = plt.subplots(figsize=(6, 3.8))
+        for (label, r, _), col in zip(curves, (C["linear0"], C["cos"])):
+            cv = A.curve(r)
+            ax.plot([x["step"] for x in cv], [x["val_loss"] for x in cv], color=col, lw=1.1, label=label)
+        if tr and wb:
+            cv = [x for x in A.curve(tr[0]) if x["step"] <= 19200] + A.curve(wb[0])
+            ax.plot([x["step"] for x in cv], [x["val_loss"] for x in cv], color=C["sqrt"], lw=1.1,
+                    label="WSD trunk + 1−sqrt cooldown at 24k")
+        if c24:
+            cv = A.curve(c24[0])
+            ax.plot([x["step"] for x in cv], [x["val_loss"] for x in cv], color=C["cosine"], lw=1.0,
+                    ls="--", label="cosine trained for 24k")
+        ax.set_xlim(10000, 24000)
+        ax.set_xlabel("step")
+        ax.set_ylabel("validation loss (nats)")
+        ax.legend(frameon=False, fontsize=7.5)
+        save(fig, "v2_rewarm")
     print(f"wrote v2 figures to {fig_dir}/")
 
 

@@ -1,0 +1,25 @@
+# v2 stage B8 (RQ18): the core comparison on WikiText-103 at 12k steps, seeds 0-2: cosine (to 10%
+# and to 0), linear-to-0, WSD 20% (both shapes) and 40% (1-sqrt), at the stage-A4 LRs.
+base: {}
+runs:
+- {schedule: cosine, steps: 12000, lr: BEST_COSINE_WT103, seed: 0, data_dir: data/wt103}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE_WT103, seed: 0, data_dir: data/wt103}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE_WT103, seed: 0, data_dir: data/wt103}
+- {schedule: constant, steps: 9600, lr: BEST_WSD_WT103, seed: 0, save_at: '7200,9600', data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_WT103, seed: 0, trunk: AUTO, trunk_steps: 9600, data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_WT103, seed: 0, trunk: AUTO, trunk_steps: 9600, data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: BEST_WSD_WT103, seed: 0, trunk: AUTO, trunk_steps: 9600, data_dir: data/wt103}
+- {schedule: cosine, steps: 12000, lr: BEST_COSINE_WT103, seed: 1, data_dir: data/wt103}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE_WT103, seed: 1, data_dir: data/wt103}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE_WT103, seed: 1, data_dir: data/wt103}
+- {schedule: constant, steps: 9600, lr: BEST_WSD_WT103, seed: 1, save_at: '7200,9600', data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_WT103, seed: 1, trunk: AUTO, trunk_steps: 9600, data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_WT103, seed: 1, trunk: AUTO, trunk_steps: 9600, data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: BEST_WSD_WT103, seed: 1, trunk: AUTO, trunk_steps: 9600, data_dir: data/wt103}
+- {schedule: cosine, steps: 12000, lr: BEST_COSINE_WT103, seed: 2, data_dir: data/wt103}
+- {schedule: cosine, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE_WT103, seed: 2, data_dir: data/wt103}
+- {schedule: linear, final_ratio: 0.0, steps: 12000, lr: BEST_COSINE_WT103, seed: 2, data_dir: data/wt103}
+- {schedule: constant, steps: 9600, lr: BEST_WSD_WT103, seed: 2, save_at: '7200,9600', data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_WT103, seed: 2, trunk: AUTO, trunk_steps: 9600, data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: BEST_WSD_WT103, seed: 2, trunk: AUTO, trunk_steps: 9600, data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.4, steps: 12000, lr: BEST_WSD_WT103, seed: 2, trunk: AUTO, trunk_steps: 9600, data_dir: data/wt103}

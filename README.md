@@ -42,23 +42,25 @@ Sweeps skip finished runs, so you can stop one with Ctrl+C and rerun the same co
 
 ## Extension v2 (pre-registered 2026-12-09)
 
-More experiments for resubmission: cooldown length × batch size, optimal LR per training length,
-tuned decay-to-zero baselines (cosine→0, linear→0), weight decay, a half-cosine cooldown, and a
-12 × 768 (~124M-parameter) model. Design and decision rules: `PROTOCOL.md`, "Extension v2".
-About 81 GPU-hours on the RTX 3070 Ti.
+More experiments for resubmission (RQ9–RQ19 in `PROTOCOL.md`, "Extension v2"): optimal LR per
+training length, cooldown length × batch size, tuned decay-to-zero baselines, weight decay,
+warmup, a half-cosine cooldown, a 12 × 768 (~124M-parameter) model, 48k-step training,
+re-warming a finished cosine run, and a second corpus (WikiText-103). About 117 GPU-hours.
 
 ```bash
-python scripts/make_v2_configs.py                 # writes configs/v2_*.yaml (already committed)
-python sweep.py configs/v2_0_pilot.yaml && python analyze_v2.py pilot      # ~10 min
-python sweep.py configs/v2_1a_horizon_lr.yaml configs/v2_1b_batch_lr.yaml configs/v2_1c_gpt2s_lr.yaml
-python analyze_v2.py pick_lr                      # adds the v2 LRs to configs/best_lr.yaml
+python data/prepare_wikitext.py                                              # data/wt103/
+python sweep.py configs/v2_0_pilot.yaml && python analyze_v2.py pilot        # ~15 min
+python sweep.py configs/v2_1a_horizon_lr.yaml configs/v2_1b_batch_lr.yaml \
+                configs/v2_1c_gpt2s_lr.yaml configs/v2_1d_wikitext_lr.yaml
+python analyze_v2.py pick_lr        # adds the v2 LRs to configs/best_lr.yaml
 python sweep.py configs/v2_2_decay_to_zero.yaml configs/v2_3_batch_cooldown.yaml \
-                configs/v2_4_wd_shapes.yaml configs/v2_5_gpt2s.yaml
-python analyze_v2.py report                       # analysis/claims_v2.md, figures/v2_*
+                configs/v2_4_wd_shapes.yaml configs/v2_5_gpt2s.yaml configs/v2_6_long_rewarm.yaml \
+                configs/v2_7_warmup.yaml configs/v2_8_wikitext.yaml
+python analyze_v2.py report         # analysis/claims_v2.md, figures/v2_*
 ```
 
-If `checkpoints/` from v1 was deleted, `sweep.py` re-trains the needed v1 trunks automatically
-(listed first in its run plan).
+`configs/v2_*.yaml` are written by `scripts/make_v2_configs.py`. If `checkpoints/` from v1 was
+deleted, `sweep.py` re-trains the v1 trunks and cosine runs it needs (listed first in its plan).
 
 ## Files
 

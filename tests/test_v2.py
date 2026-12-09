@@ -21,7 +21,7 @@ from train import TrainConfig, run  # noqa: E402
 
 V2_FILES = sorted(glob.glob(os.path.join(ROOT, "configs", "v2_*.yaml")))
 GRID = [6e-4, 1.2e-3, 2.4e-3, 4.8e-3]
-FAKE_BEST = {"cosine0_12k": 2.4e-3, "linear0_12k": 4.8e-3, "cosine_gpt2s": 6e-4, "wsd_gpt2s": 3e-4,
+FAKE_BEST = {"cosine_wt103": 2.4e-3, "wsd_wt103": 1.2e-3, "cosine0_12k": 2.4e-3, "linear0_12k": 4.8e-3, "cosine_gpt2s": 6e-4, "wsd_gpt2s": 3e-4,
              **{f"cosine_bs{b}": 4.8e-3 for b in (64, 128, 256)},
              **{f"wsd_bs{b}": 2.4e-3 for b in (64, 128, 256)}}
 
@@ -104,7 +104,7 @@ def test_every_branch_has_its_checkpoint():
 
 def test_cost_estimate():
     hours = sum(sweep.steps_trained(r) * sweep.sec_per_step(r) for _, r in all_v2_runs()) / 3600
-    assert 60 < hours < 110
+    assert 100 < hours < 150
 
 
 # --------------------------------------------------------------------------- sweep: retrunk
@@ -130,6 +130,40 @@ def test_retrunk_when_checkpoint_missing(tmp_path, monkeypatch):
     assert sweep.retrunk_runs([dict(b, out_dir=str(out)) for b in branches]) == []
 
 
+def test_retrunk_rewarm_is_the_cosine_run(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "results"
+    out.mkdir()
+    (out / "cosine_lr0.0024_steps12000_s1.json").write_text("{}")
+    b = sweep.resolve(dict(schedule="rewarm", base_steps=12000, rewarm=300, steps=24000, lr=0.0024, seed=1,
+                           trunk="AUTO", out_dir=str(out)), {})
+    assert b["trunk"] == "cosine_lr0.0024_steps12000_s1"
+    re = sweep.retrunk_runs([b])
+    assert len(re) == 1 and re[0]["schedule"] == "cosine" and re[0]["steps"] == 12000
+    assert re[0]["save_at"] == "12000" and re[0]["final_ratio"] == 0.1 if "final_ratio" in re[0] else True
+    assert sweep.steps_trained(b) == 12000
+
+
+def test_rewarm_schedule_and_branch(tmp_path, tiny_data):
+    from schedules import ScheduleSpec, factor
+    rw = ScheduleSpec("rewarm", 100, 10, final_ratio=0.1, base_steps=50, rewarm=10)
+    cos = ScheduleSpec("cosine", 50, 10, final_ratio=0.1)
+    for t in range(50):
+        assert factor(t, rw) == factor(t, cos)
+    assert factor(59, rw) == pytest.approx(1.0)
+    assert factor(100, rw) == pytest.approx(0.1)
+    kw = dict(schedule="rewarm", base_steps=30, rewarm=5, steps=50, warmup=5)
+    _, scratch = run(tiny_cfg(tmp_path, tiny_data, **kw), verbose=False)
+    _, trunk = run(tiny_cfg(tmp_path, tiny_data, schedule="cosine", steps=30, warmup=5, save_at="30"), verbose=False)
+    _, br = run(tiny_cfg(tmp_path, tiny_data, trunk=trunk["name"], **kw), verbose=False)
+    assert br["final_val_loss_big"] == scratch["final_val_loss_big"]
+
+
+def test_data_tag():
+    assert TrainConfig(data_dir="data/wt103", lr=0.0024, steps=6000).run_name() == "cosine_lr0.0024_steps6000_wt103_s0"
+    assert TrainConfig(data_dir="data/", lr=0.0024, steps=6000).run_name() == "cosine_lr0.0024_steps6000_s0"
+
+
 def test_trunk_auto_resolves():
     r = sweep.resolve(dict(schedule="wsd", cooldown_shape="sqrt", cooldown_frac=0.2, steps=6000, lr=0.0024,
                            batch_size=64, warmup=150, seed=2, trunk="AUTO", trunk_steps=5400), {})
@@ -153,6 +187,9 @@ def test_branch_equals_scratch_new_settings(tmp_path, tiny_data):
 # --------------------------------------------------------------------------- analysis on fake data
 def fake_loss(c, rng):
     """Made-up effects: LR optimum falls with horizon; larger batch -> shorter best cooldown."""
+    if c["schedule"] == "rewarm":
+        c = dict(c, schedule="cosine")
+        return fake_loss(c, rng) + 0.01 + 0.00001 * c["rewarm"]
     L, lr, b = c["steps"], c["lr"], c["batch_size"]
     tokens = L * b * 256
     base = 1.2 + 4.0 / (tokens / 32e6) ** 0.5 + 0.3 * (c["n_layer"] == 12) * -1
@@ -165,6 +202,9 @@ def fake_loss(c, rng):
         base += -0.02 + 0.03 * (f - fstar) ** 2 - 0.004 * (c["cooldown_shape"] == "sqrt")
     if c["final_ratio"] == 0.0:
         base -= 0.015
+    if "wt103" in c["data_dir"]:
+        base += 1.5
+    base += 0.00001 * abs(c["warmup"] - 300)
     return base + 0.002 * c["seed"] + rng.gauss(0, 0.0005)
 
 
@@ -173,7 +213,8 @@ def write_fake(out_dir, r):
     c = cfg.__dict__.copy()
     rng = random.Random(hash(cfg.run_name()) % 100000)
     loss = fake_loss(c, rng)
-    start = cooldown_start(cfg.spec()) if c["trunk"] else 0
+    from schedules import branch_start
+    start = branch_start(cfg.spec()) if c["trunk"] else 0
     s = dict(config=c, name=cfg.run_name(), start_step=start, final_val_loss=loss, final_val_loss_big=loss,
              big_evals={str(c["steps"]): loss}, diverged=False, steps_done=c["steps"],
              steps_trained=c["steps"] - start, tokens=0, minutes=1.0, peak_mem_gb=None)
@@ -182,6 +223,9 @@ def write_fake(out_dir, r):
         json.dump(s, f)
     with open(os.path.join(out_dir, cfg.run_name() + ".csv"), "w") as f:
         f.write("step,tokens,train_loss,val_loss,val_loss_big,lr,elapsed_s\n")
+        for st in range(start, c["steps"], max(200, (c["steps"] - start) // 20)):
+            bump = 0.05 if c["schedule"] == "rewarm" and 0 < st - start <= 1000 else 0.0
+            f.write(f"{st},0,,{loss + 0.3 * (1 - st / c['steps']) + bump},,,0\n")
         f.write(f"{c['steps']},0,,{loss},{loss},,0\n")
 
 
@@ -215,7 +259,12 @@ def test_v2_pipeline(tmp_path, monkeypatch):
     assert fs[32] >= fs[256]
     assert res["RQ11"]["delta_40_20"]["sqrt_contrast"]["verdict"] == "reproduced"
     assert res["RQ14"]["lr_ratio"] > 0
-    for name in ("v2_batch_cooldown", "v2_lr_horizon", "v2_decay_to_zero", "v2_wd_size_shapes"):
+    assert res["RQ19"]["300"]["minus_wsd"]["verdict"] == "reproduced"
+    assert res["RQ19"]["300"]["spike"] > 0
+    assert "lr_ratio" in res["RQ18"]
+    assert set(res["RQ16"]) == {"100", "300", "1000", "3000"}
+    for name in ("v2_batch_cooldown", "v2_lr_horizon", "v2_decay_to_zero", "v2_wd_size_shapes",
+                 "v2_forest", "v2_rewarm"):
         assert (tmp_path / "figures" / f"{name}.pdf").exists()
     # v1 analysis still sees only v1's setting
     v1 = analyze.load(out)

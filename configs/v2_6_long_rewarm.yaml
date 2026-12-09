@@ -1,0 +1,30 @@
+# v2 stage B6 (RQ17, RQ19): 48k steps (4x v1's longest) for cosine, cosine-to-0, linear-to-0 and
+# WSD 20%, seeds 0-2; and continuing a finished 12k cosine run to 24k by re-warming (300 or 1200
+# steps) versus WSD's continuation (v1's 24k WSD runs). v1's 12k cosine runs saved no checkpoint,
+# so sweep.py re-trains them first (into results_retrunk/).
+base: {}
+runs:
+- {schedule: cosine, steps: 48000, lr: 0.0024, seed: 0, big_eval_at: '6000,12000,24000'}
+- {schedule: cosine, final_ratio: 0.0, steps: 48000, lr: BEST_COSINE0_12K, seed: 0}
+- {schedule: linear, final_ratio: 0.0, steps: 48000, lr: BEST_LINEAR0_12K, seed: 0}
+- {schedule: constant, steps: 38400, lr: 0.0012, seed: 0, save_at: '38400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 48000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 38400}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 48000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 38400}
+- {schedule: rewarm, base_steps: 12000, rewarm: 300, steps: 24000, lr: 0.0024, seed: 0, trunk: AUTO}
+- {schedule: rewarm, base_steps: 12000, rewarm: 1200, steps: 24000, lr: 0.0024, seed: 0, trunk: AUTO}
+- {schedule: cosine, steps: 48000, lr: 0.0024, seed: 1, big_eval_at: '6000,12000,24000'}
+- {schedule: cosine, final_ratio: 0.0, steps: 48000, lr: BEST_COSINE0_12K, seed: 1}
+- {schedule: linear, final_ratio: 0.0, steps: 48000, lr: BEST_LINEAR0_12K, seed: 1}
+- {schedule: constant, steps: 38400, lr: 0.0012, seed: 1, save_at: '38400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 48000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 38400}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 48000, lr: 0.0012, seed: 1, trunk: AUTO, trunk_steps: 38400}
+- {schedule: rewarm, base_steps: 12000, rewarm: 300, steps: 24000, lr: 0.0024, seed: 1, trunk: AUTO}
+- {schedule: rewarm, base_steps: 12000, rewarm: 1200, steps: 24000, lr: 0.0024, seed: 1, trunk: AUTO}
+- {schedule: cosine, steps: 48000, lr: 0.0024, seed: 2, big_eval_at: '6000,12000,24000'}
+- {schedule: cosine, final_ratio: 0.0, steps: 48000, lr: BEST_COSINE0_12K, seed: 2}
+- {schedule: linear, final_ratio: 0.0, steps: 48000, lr: BEST_LINEAR0_12K, seed: 2}
+- {schedule: constant, steps: 38400, lr: 0.0012, seed: 2, save_at: '38400'}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 48000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 38400}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 48000, lr: 0.0012, seed: 2, trunk: AUTO, trunk_steps: 38400}
+- {schedule: rewarm, base_steps: 12000, rewarm: 300, steps: 24000, lr: 0.0024, seed: 2, trunk: AUTO}
+- {schedule: rewarm, base_steps: 12000, rewarm: 1200, steps: 24000, lr: 0.0024, seed: 2, trunk: AUTO}

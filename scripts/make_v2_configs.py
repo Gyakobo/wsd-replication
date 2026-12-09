@@ -16,6 +16,7 @@ LENGTHS = [3000, 6000, 12000, 24000]
 BATCHES = [64, 128, 256]                     # sequences of 256 tokens; v1 used 32
 FRACS = [0.1, 0.2, 0.4, 0.6, 0.8]            # cooldown fractions of the batch study
 GPT2S = dict(n_layer=12, n_head=12, n_embd=768, micro_batch=8)   # ~124M parameters
+WT = dict(data_dir="data/wt103")             # WikiText-103 (data/prepare_wikitext.py)
 
 
 def bs_setup(b):
@@ -84,6 +85,19 @@ number of tokens. Seed 0. The WSD trunks save every cooldown start used in stage
     write("v2_1c_gpt2s_lr.yaml", """
 v2 stage A3 (RQ14): peak LR of cosine and WSD for a 12 x 768 GPT (~124M parameters, the
 GPT-2-small shape, not used in any other study of this setup), 6k steps, seed 0.
+""", runs)
+
+    # A4: WikiText-103
+    runs = []
+    for lr in (1.2e-3, 2.4e-3, 4.8e-3):
+        runs.append(dict(schedule="cosine", steps=6000, lr=lr, seed=0, **WT))
+    for lr in (6e-4, 1.2e-3, 2.4e-3):
+        runs.append(dict(schedule="constant", steps=4800, lr=lr, seed=0, save_at="4800", **WT))
+        runs.append(dict(schedule="wsd", cooldown_shape="linear", cooldown_frac=0.2, steps=6000,
+                         lr=lr, seed=0, trunk="AUTO", trunk_steps=4800, **WT))
+    write("v2_1d_wikitext_lr.yaml", """
+v2 stage A4 (RQ18): peak LR of cosine and WSD on WikiText-103 (a corpus not used in any other
+study of this setup), 6k steps, seed 0. Needs: python data/prepare_wikitext.py
 """, runs)
 
 
@@ -157,6 +171,56 @@ seeds 0-2, at its stage-A3 LRs.
 """, runs)
 
 
+def stage_b_more():
+    # B6: 4x longer training (48k steps = 393M tokens, still under one epoch), and rewarming
+    runs = []
+    for s in range(3):
+        runs.append(dict(schedule="cosine", steps=48000, lr=0.0024, seed=s, big_eval_at="6000,12000,24000"))
+        runs.append(dict(schedule="cosine", final_ratio=0.0, steps=48000, lr="BEST_COSINE0_12K", seed=s))
+        runs.append(dict(schedule="linear", final_ratio=0.0, steps=48000, lr="BEST_LINEAR0_12K", seed=s))
+        runs.append(dict(schedule="constant", steps=38400, lr=0.0012, seed=s, save_at="38400"))
+        for shape in ("linear", "sqrt"):
+            runs.append(dict(schedule="wsd", cooldown_shape=shape, cooldown_frac=0.2, steps=48000,
+                             lr=0.0012, seed=s, trunk="AUTO", trunk_steps=38400))
+        for rw in (300, 1200):                # continue v1's 12k cosine run to 24k
+            runs.append(dict(schedule="rewarm", base_steps=12000, rewarm=rw, steps=24000, lr=0.0024,
+                             seed=s, trunk="AUTO"))
+    write("v2_6_long_rewarm.yaml", """
+v2 stage B6 (RQ17, RQ19): 48k steps (4x v1's longest) for cosine, cosine-to-0, linear-to-0 and
+WSD 20%, seeds 0-2; and continuing a finished 12k cosine run to 24k by re-warming (300 or 1200
+steps) versus WSD's continuation (v1's 24k WSD runs). v1's 12k cosine runs saved no checkpoint,
+so sweep.py re-trains them first (into results_retrunk/).
+""", runs)
+
+    # B7: warmup length
+    runs = []
+    for wu in (100, 1000, 3000):
+        for s in range(3):
+            runs.append(dict(schedule="cosine", steps=12000, lr=0.0024, warmup=wu, seed=s))
+            runs.append(dict(schedule="constant", steps=9600, lr=0.0012, warmup=wu, seed=s, save_at="9600"))
+            runs.append(dict(schedule="wsd", cooldown_shape="sqrt", cooldown_frac=0.2, steps=12000,
+                             lr=0.0012, warmup=wu, seed=s, trunk="AUTO", trunk_steps=9600))
+    write("v2_7_warmup.yaml", """
+v2 stage B7 (RQ16): warmup of 100, 1000 and 3000 steps (v1: 300) for cosine and WSD 1-sqrt 20%
+at 12k, seeds 0-2, at v1's LRs.
+""", runs)
+
+    # B8: WikiText-103 head-to-head
+    runs = []
+    for s in range(3):
+        runs.append(dict(schedule="cosine", steps=12000, lr="BEST_COSINE_WT103", seed=s, **WT))
+        runs.append(dict(schedule="cosine", final_ratio=0.0, steps=12000, lr="BEST_COSINE_WT103", seed=s, **WT))
+        runs.append(dict(schedule="linear", final_ratio=0.0, steps=12000, lr="BEST_COSINE_WT103", seed=s, **WT))
+        runs.append(dict(schedule="constant", steps=9600, lr="BEST_WSD_WT103", seed=s, save_at="7200,9600", **WT))
+        for shape, f in (("linear", 0.2), ("sqrt", 0.2), ("sqrt", 0.4)):
+            runs.append(dict(schedule="wsd", cooldown_shape=shape, cooldown_frac=f, steps=12000,
+                             lr="BEST_WSD_WT103", seed=s, trunk="AUTO", trunk_steps=9600, **WT))
+    write("v2_8_wikitext.yaml", """
+v2 stage B8 (RQ18): the core comparison on WikiText-103 at 12k steps, seeds 0-2: cosine (to 10%
+and to 0), linear-to-0, WSD 20% (both shapes) and 40% (1-sqrt), at the stage-A4 LRs.
+""", runs)
+
+
 def pilot():
     runs = [
         dict(schedule="cosine", steps=200, lr=0.0024, warmup=38, batch_size=256),
@@ -167,13 +231,17 @@ def pilot():
         dict(schedule="wsd", cooldown_shape="cos", cooldown_frac=0.25, steps=480, lr=0.0012,
              weight_decay=0.0, warmup=150),
         dict(schedule="linear", final_ratio=0.0, steps=480, lr=0.0012),
+        dict(schedule="cosine", steps=360, lr=0.0024, save_at="360"),
+        dict(schedule="rewarm", base_steps=360, rewarm=60, steps=600, lr=0.0024, trunk="AUTO"),
+        dict(schedule="cosine", steps=200, lr=0.0024, data_dir="data/wt103"),
     ]
     for r in runs:
         r.update(out_dir="results_pilot_v2", ckpt_dir="checkpoints_pilot_v2")
     write("v2_0_pilot.yaml", """
-v2 pilot (~10 min): timing at batch 256 and at the 12 x 768 size (checks it fits in 8 GB), and a
+v2 pilot (~15 min): timing at batch 256 and at the 12 x 768 size (checks it fits in 8 GB); a
 branch with weight decay 0, scaled warmup and the new cosine cooldown shape against the same run
-from scratch. Then: python analyze_v2.py pilot
+from scratch; a rewarm continuation; and a WikiText-103 run (needs data/prepare_wikitext.py).
+Then: python analyze_v2.py pilot
 """, runs)
 
 
@@ -181,3 +249,4 @@ if __name__ == "__main__":
     pilot()
     stage_a()
     stage_b()
+    stage_b_more()

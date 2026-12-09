@@ -142,6 +142,25 @@ Statistics, margin (±0.02 nats) and verdict wording as in v1 (paired by seed, 9
   20% and 40% of 12k steps, seeds 0–4. Direction-neutral verdicts: which shape is lower, if
   either clearly is.
 
+- **RQ16 – warmup length.** Warmup of 100, 1000 and 3000 steps (v1: 300) for cosine-to-10% and
+  WSD 1−sqrt 20% at 12k, seeds 0–2, at v1's LRs. Equivalence verdict per warmup, and each
+  schedule's change against its own 300-step run.
+- **RQ17 – four times longer training.** 48k steps (393M tokens, under one epoch), seeds 0–2, at
+  v1's LRs (cosine, WSD) and the 12k-tuned LRs (cosine-to-0, linear-to-0): C1 (mid-run cosine
+  checkpoints at 6k/12k/24k), C2, C3, and WSD vs both decay-to-zero baselines, same rules as v1.
+- **RQ18 – a second corpus.** WikiText-103 (GPT-2 BPE, ~120M training tokens; not used in any other
+  study of this setup). LRs from a 6k-step sweep (stage A4, seed 0): cosine {1.2, 2.4, 4.8}e-3,
+  WSD {0.6, 1.2, 2.4}e-3. Then 12k steps, seeds 0–2: C2, C3, cosine-to-0 vs cosine-to-10%, WSD vs
+  cosine-to-0 and linear-to-0 (both decay-to-zero runs at the cosine LR, not re-tuned), and the
+  40% vs 20% cooldown (direction-neutral).
+- **RQ19 – extending a finished run** (Hägele et al., §2: re-warming a cosine run causes a loss
+  spike and recovers slowly). v1's 12k cosine runs are continued to 24k by a linear re-warmup
+  (300 or 1200 steps) back to the peak and a new cosine to 10%; compared with v1's 24k WSD
+  (1−sqrt 20%), which continues its constant trunk instead. *Reproduced* if re-warmed minus WSD
+  has a 95% interval entirely above 0. Also reported: re-warmed minus cosine trained for 24k from
+  the start, and the spike (largest validation loss within 2000 steps after 12k, minus the loss
+  at 12k), descriptive.
+
 **Grid-edge rule (all LR sweeps):** if a best LR lies at the edge of its grid, one more LR is
 added beyond that edge (same seeds) before stage B, and the pick is redone.
 
@@ -158,17 +177,23 @@ at batch 32, scaled by batch and parameter count; refined by the pilot):
 
 | file | stage | GPU-hours |
 |---|---|---|
-| v2_0_pilot.yaml | timing, branch check | 0.1 |
+| v2_0_pilot.yaml | timing, branch checks | 0.1 |
 | v2_1a_horizon_lr.yaml | A1: RQ9, RQ10, LRs for RQ12 | 11.7 |
 | v2_1b_batch_lr.yaml | A2: LRs for RQ11 | 9.2 |
 | v2_1c_gpt2s_lr.yaml | A3: LRs for RQ14 | 4.5 |
+| v2_1d_wikitext_lr.yaml | A4: LRs for RQ18 | 1.1 |
 | v2_2_decay_to_zero.yaml | B1: RQ12 | 12.7 |
 | v2_3_batch_cooldown.yaml | B2: RQ11 | 21.9 |
 | v2_4_wd_shapes.yaml | B3, B4: RQ13, RQ15 | 6.1 |
 | v2_5_gpt2s.yaml | B5: RQ14 | 14.5 |
-| **total** | | **~81** |
+| v2_6_long_rewarm.yaml | B6: RQ17, RQ19 | 20.7 |
+| v2_7_warmup.yaml | B7: RQ16 | 6.6 |
+| v2_8_wikitext.yaml | B8: RQ18 | 5.1 |
+| re-trained v1 trunks / cosine runs (if checkpoints/ was deleted) | | 2.6 |
+| **total** | | **~117** |
 
-Order: pilot; A1–A3; `python analyze_v2.py pick_lr`; B1–B5; `python analyze_v2.py report`.
+Order: `python data/prepare_wikitext.py`; pilot; A1–A4; `python analyze_v2.py pick_lr`; B1–B8;
+`python analyze_v2.py report`.
 
 ## Changes after data collection (v2)
 

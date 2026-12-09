@@ -56,7 +56,7 @@ def defaults():
 
 def resolve(run, best):
     run = dict(run)
-    if str(run.get("trunk", "")).upper() == "AUTO":
+    if str(run.get("trunk", "")).upper() == "AUTO" and run.get("schedule") != "rewarm":
         if "trunk_steps" not in run:
             raise SystemExit(f"trunk: AUTO needs trunk_steps: {run}")
     lr = run.get("lr")
@@ -81,20 +81,24 @@ def config_of(run):
 
 
 def trunk_name(run):
-    """Name of the constant-LR trunk a branch with these settings resumes from."""
-    keep = {k: v for k, v in run.items() if k not in ("trunk", "trunk_steps", "save_at",
-                                                      "big_eval_at", "name", "force")}
-    keep.update(schedule="constant", steps=int(run["trunk_steps"]), trunk="")
-    for k in ("cooldown_frac", "cooldown_shape", "final_ratio"):
-        keep.pop(k, None)
+    """Name of the run a branch with these settings resumes from: the constant-LR trunk of
+    `trunk_steps` steps (wsd), or the finished cosine run of `base_steps` steps (rewarm)."""
+    keep = {k: v for k, v in run.items() if k not in ("trunk", "trunk_steps", "save_at", "big_eval_at",
+                                                      "name", "force", "base_steps", "rewarm",
+                                                      "cooldown_frac", "cooldown_shape")}
+    if run.get("schedule") == "rewarm":
+        keep.update(schedule="cosine", steps=int(run["base_steps"]), trunk="")
+    else:
+        keep.update(schedule="constant", steps=int(run["trunk_steps"]), trunk="")
+        keep.pop("final_ratio", None)
     return config_of(keep).run_name()
 
 
 def branch_ckpt(run):
     """(trunk name, cooldown-start step, checkpoint path) for a branch run."""
-    from schedules import cooldown_start
+    from schedules import branch_start
     cfg = config_of(run)
-    start = cooldown_start(cfg.spec())
+    start = branch_start(cfg.spec())
     return cfg.trunk, start, os.path.join(cfg.ckpt_dir, cfg.trunk, f"step{start}.pt")
 
 
@@ -114,16 +118,22 @@ def retrunk_runs(runs):
         out_json = os.path.join(config_of(r).out_dir, config_of(r).run_name() + ".json")
         if os.path.exists(out_json):
             continue                       # branch already done: no checkpoint needed
-        base = {k: v for k, v in r.items() if k not in ("trunk", "cooldown_frac",
-                                                        "cooldown_shape", "final_ratio",
-                                                        "save_at", "big_eval_at", "force")}
-        e = need.setdefault(name, dict(base, schedule="constant", name=name, starts=set()))
+        base = {k: v for k, v in r.items() if k not in ("trunk", "cooldown_frac", "cooldown_shape",
+                                                        "base_steps", "rewarm", "save_at",
+                                                        "big_eval_at", "force")}
+        if r["schedule"] == "rewarm":           # trunk = the finished cosine run, re-trained exactly
+            base.update(schedule="cosine", steps=start)
+        else:                                   # trunk = constant LR; only needs to reach `start`
+            base.update(schedule="constant")
+            base.pop("final_ratio", None)
+        e = need.setdefault(name, dict(base, name=name, starts=set()))
         e["starts"].add(start)
     out = []
     for name, e in need.items():
         starts = sorted(e.pop("starts"))
-        out.append(dict(e, steps=starts[-1], save_at=",".join(map(str, starts)),
-                        out_dir=RETRUNK_DIR, force=True))
+        if e["schedule"] == "constant":
+            e["steps"] = starts[-1]
+        out.append(dict(e, save_at=",".join(map(str, starts)), out_dir=RETRUNK_DIR, force=True))
     return out
 
 
@@ -149,8 +159,10 @@ def expand(path, best):
 
 
 def steps_trained(run):
-    """Steps this run actually trains (a branch only trains its cooldown)."""
+    """Steps this run actually trains (a branch only trains what comes after its trunk)."""
     steps = int(run.get("steps", 6000))
+    if run.get("trunk") and run.get("schedule") == "rewarm":
+        return steps - int(run["base_steps"])
     if run.get("trunk"):
         return int(round(float(run.get("cooldown_frac", 0.2)) * steps))
     return steps

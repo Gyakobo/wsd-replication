@@ -1,0 +1,31 @@
+# v2 stage B7 (RQ16): warmup of 100, 1000 and 3000 steps (v1: 300) for cosine and WSD 1-sqrt 20%
+# at 12k, seeds 0-2, at v1's LRs.
+base: {}
+runs:
+- {schedule: cosine, steps: 12000, lr: 0.0024, warmup: 100, seed: 0}
+- {schedule: constant, steps: 9600, lr: 0.0012, warmup: 100, seed: 0, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, warmup: 100, seed: 0, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, warmup: 100, seed: 1}
+- {schedule: constant, steps: 9600, lr: 0.0012, warmup: 100, seed: 1, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, warmup: 100, seed: 1, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, warmup: 100, seed: 2}
+- {schedule: constant, steps: 9600, lr: 0.0012, warmup: 100, seed: 2, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, warmup: 100, seed: 2, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, warmup: 1000, seed: 0}
+- {schedule: constant, steps: 9600, lr: 0.0012, warmup: 1000, seed: 0, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, warmup: 1000, seed: 0, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, warmup: 1000, seed: 1}
+- {schedule: constant, steps: 9600, lr: 0.0012, warmup: 1000, seed: 1, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, warmup: 1000, seed: 1, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, warmup: 1000, seed: 2}
+- {schedule: constant, steps: 9600, lr: 0.0012, warmup: 1000, seed: 2, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, warmup: 1000, seed: 2, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, warmup: 3000, seed: 0}
+- {schedule: constant, steps: 9600, lr: 0.0012, warmup: 3000, seed: 0, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, warmup: 3000, seed: 0, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, warmup: 3000, seed: 1}
+- {schedule: constant, steps: 9600, lr: 0.0012, warmup: 3000, seed: 1, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, warmup: 3000, seed: 1, trunk: AUTO, trunk_steps: 9600}
+- {schedule: cosine, steps: 12000, lr: 0.0024, warmup: 3000, seed: 2}
+- {schedule: constant, steps: 9600, lr: 0.0012, warmup: 3000, seed: 2, save_at: '9600'}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.2, steps: 12000, lr: 0.0012, warmup: 3000, seed: 2, trunk: AUTO, trunk_steps: 9600}

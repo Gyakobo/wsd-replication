@@ -1,0 +1,13 @@
+# v2 stage A4 (RQ18): peak LR of cosine and WSD on WikiText-103 (a corpus not used in any other
+# study of this setup), 6k steps, seed 0. Needs: python data/prepare_wikitext.py
+base: {}
+runs:
+- {schedule: cosine, steps: 6000, lr: 0.0012, seed: 0, data_dir: data/wt103}
+- {schedule: cosine, steps: 6000, lr: 0.0024, seed: 0, data_dir: data/wt103}
+- {schedule: cosine, steps: 6000, lr: 0.0048, seed: 0, data_dir: data/wt103}
+- {schedule: constant, steps: 4800, lr: 0.0006, seed: 0, save_at: '4800', data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: 0.0006, seed: 0, trunk: AUTO, trunk_steps: 4800, data_dir: data/wt103}
+- {schedule: constant, steps: 4800, lr: 0.0012, seed: 0, save_at: '4800', data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: 0.0012, seed: 0, trunk: AUTO, trunk_steps: 4800, data_dir: data/wt103}
+- {schedule: constant, steps: 4800, lr: 0.0024, seed: 0, save_at: '4800', data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: 0.0024, seed: 0, trunk: AUTO, trunk_steps: 4800, data_dir: data/wt103}

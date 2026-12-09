@@ -34,7 +34,7 @@ import numpy as np
 import torch
 
 from model import GPT, GPTConfig
-from schedules import ScheduleSpec, cooldown_start, factor
+from schedules import ScheduleSpec, branch_start, cooldown_start, factor
 
 
 @dataclass
@@ -47,7 +47,9 @@ class TrainConfig:
     final_ratio: float = 0.1        # cosine: decay to lr * final_ratio
     cooldown_frac: float = 0.2      # wsd
     cooldown_shape: str = "sqrt"    # wsd: linear | sqrt | cos
-    trunk: str = ""                 # wsd: name of a constant-LR trunk run to branch from
+    trunk: str = ""                 # wsd: constant trunk to branch from; rewarm: the cosine run
+    base_steps: int = 0             # rewarm (v2): length of the finished cosine run
+    rewarm: int = 0                 # rewarm (v2): re-warmup steps
     save_at: str = ""               # comma-separated steps at which to save checkpoints
     # --- optimizer (AdamW, same as Hägele et al.) ---
     batch_size: int = 32            # sequences per optimizer step
@@ -79,7 +81,8 @@ class TrainConfig:
     def spec(self):
         return ScheduleSpec(schedule=self.schedule, steps=self.steps, warmup=self.warmup,
                             final_ratio=self.final_ratio, cooldown_frac=self.cooldown_frac,
-                            cooldown_shape=self.cooldown_shape)
+                            cooldown_shape=self.cooldown_shape, base_steps=self.base_steps,
+                            rewarm=self.rewarm)
 
     def run_name(self):
         if self.name:
@@ -88,6 +91,12 @@ class TrainConfig:
             n = f"{self.schedule}{'' if self.final_ratio == 0.1 else f'_to{self.final_ratio:g}'}"
         elif self.schedule == "constant":
             n = "constant"
+        elif self.schedule == "rewarm":
+            n = f"rewarm{self.rewarm}_from{self.base_steps}"
+            if self.final_ratio != 0.1:
+                n += f"_to{self.final_ratio:g}"
+            if self.trunk:
+                n += "_branch"
         else:
             n = f"wsd_{self.cooldown_shape}{self.cooldown_frac:g}"
             if self.trunk:
@@ -102,7 +111,15 @@ class TrainConfig:
             n += f"_wu{self.warmup}"
         if self.weight_decay != 0.1:
             n += f"_wd{self.weight_decay:g}"
+        if data_tag(self.data_dir):
+            n += f"_{data_tag(self.data_dir)}"
         return f"{n}_s{self.seed}"
+
+
+def data_tag(data_dir):
+    """'' for v1's TinyStories folder (data/), else the folder's name, e.g. 'wt103'."""
+    name = os.path.basename(os.path.normpath(data_dir))
+    return "" if name == "data" else name
 
 
 def int_list(s):
@@ -226,15 +243,15 @@ def save_ckpt(path, model, opt, sampler, step, cfg):
     tmp = path + ".tmp"
     torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), gen=sampler.gen.get_state(),
                     step=step, lr=cfg.lr, warmup=cfg.warmup, seed=cfg.seed,
-                    weight_decay=cfg.weight_decay,
+                    weight_decay=cfg.weight_decay, data=data_tag(cfg.data_dir),
                     batch_size=cfg.batch_size, arch=(cfg.n_layer, cfg.n_head, cfg.n_embd,
                                                      cfg.block_size)), tmp)
     os.replace(tmp, path)   # never leave a half-written checkpoint behind
 
 
 def load_branch_start(cfg, model, opt, sampler):
-    """Restore the trunk at the step where this WSD run's cooldown starts. Returns that step."""
-    start = cooldown_start(cfg.spec())
+    """Restore the trunk at the step where this branch leaves it. Returns that step."""
+    start = branch_start(cfg.spec())
     path = ckpt_path(cfg, cfg.trunk, start)
     if not os.path.exists(path):
         raise FileNotFoundError(
@@ -245,8 +262,9 @@ def load_branch_start(cfg, model, opt, sampler):
     mine = dict(lr=cfg.lr, warmup=cfg.warmup, seed=cfg.seed, batch_size=cfg.batch_size,
                 arch=(cfg.n_layer, cfg.n_head, cfg.n_embd, cfg.block_size))
     mine["weight_decay"] = cfg.weight_decay
+    mine["data"] = data_tag(cfg.data_dir)
     for k, v in mine.items():
-        if k not in ck:           # v1 checkpoints predate the weight-decay field
+        if k not in ck:           # v1 checkpoints predate the weight-decay and data fields
             continue
         theirs = tuple(ck[k]) if k == "arch" else ck[k]
         if theirs != v:
@@ -267,8 +285,8 @@ def run(cfg, train=None, val=None, write=True, verbose=True):
     torch.backends.cudnn.allow_tf32 = tf32
 
     spec = cfg.spec()   # validates the schedule settings
-    if cfg.trunk and cfg.schedule != "wsd":
-        raise ValueError("--trunk only makes sense for a wsd run")
+    if cfg.trunk and cfg.schedule not in ("wsd", "rewarm"):
+        raise ValueError("--trunk only makes sense for a wsd or rewarm run")
     name = cfg.run_name()
     json_path = os.path.join(cfg.out_dir, name + ".json")
     if write and os.path.exists(json_path) and not cfg.force:

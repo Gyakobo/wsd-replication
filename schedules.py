@@ -16,6 +16,10 @@ All schedules share the same linear warmup, so for step < warmup they are identi
             The cooldown shape is "linear" (1 - p), "sqrt" (1 - sqrt(p)) or, in v2,
             "cos" (half a cosine, (1 + cos(pi p)) / 2), with p going 0 -> 1.
 
+  rewarm    [v2] continue a finished cosine run: cosine over `base_steps` (as that run), then
+            a linear re-warmup over `rewarm` steps from final_ratio back to 1, then a fresh
+            cosine from 1 to final_ratio ending at `steps` (Hägele et al. 2024, Sec. 2).
+
 Key property (tested in tests/test_schedules.py): a WSD schedule equals the constant schedule
 for every step before its cooldown starts, so a WSD run can be resumed from a checkpoint of a
 constant-LR trunk taken at `cooldown_start(spec)`.
@@ -23,7 +27,7 @@ constant-LR trunk taken at `cooldown_start(spec)`.
 import math
 from dataclasses import dataclass
 
-SCHEDULES = ("cosine", "linear", "constant", "wsd")
+SCHEDULES = ("cosine", "linear", "constant", "wsd", "rewarm")
 SHAPES = ("linear", "sqrt", "cos")
 
 
@@ -35,6 +39,8 @@ class ScheduleSpec:
     final_ratio: float = 0.1    # cosine and linear
     cooldown_frac: float = 0.2  # wsd only: fraction of all steps spent cooling down
     cooldown_shape: str = "sqrt"  # wsd only
+    base_steps: int = 0         # rewarm only: length of the finished cosine run
+    rewarm: int = 0             # rewarm only: re-warmup steps
 
     def __post_init__(self):
         if self.schedule not in SCHEDULES:
@@ -46,11 +52,28 @@ class ScheduleSpec:
                 raise ValueError("cooldown_frac must be in (0, 1]")
             if cooldown_start(self) < self.warmup:
                 raise ValueError("cooldown would start before warmup ends")
+        if self.schedule == "rewarm":
+            if not (self.warmup < self.base_steps < self.base_steps + self.rewarm < self.steps):
+                raise ValueError("rewarm needs warmup < base_steps < base_steps + rewarm < steps")
 
 
 def cooldown_start(spec):
     """First step of the cooldown (WSD). Rounded to an integer step."""
     return spec.steps - int(round(spec.cooldown_frac * spec.steps))
+
+
+def branch_start(spec):
+    """Step at which a branch of this schedule leaves its trunk (WSD: cooldown start;
+    rewarm: the end of the finished cosine run)."""
+    if spec.schedule == "wsd":
+        return cooldown_start(spec)
+    if spec.schedule == "rewarm":
+        return spec.base_steps
+    raise ValueError(f"{spec.schedule} runs do not branch")
+
+
+def _cosine(p, r):
+    return r + 0.5 * (1.0 - r) * (1.0 + math.cos(math.pi * p))
 
 
 def factor(step, spec):
@@ -63,6 +86,15 @@ def factor(step, spec):
         p = min(1.0, (step - spec.warmup) / max(1, spec.steps - spec.warmup))
         r = spec.final_ratio
         return r + 0.5 * (1.0 - r) * (1.0 + math.cos(math.pi * p))
+    if spec.schedule == "rewarm":
+        r = spec.final_ratio
+        if step < spec.base_steps:
+            return _cosine(min(1.0, (step - spec.warmup) / max(1, spec.base_steps - spec.warmup)), r)
+        t = step - spec.base_steps
+        if t < spec.rewarm:
+            return r + (1.0 - r) * (t + 1) / spec.rewarm
+        start = spec.base_steps + spec.rewarm
+        return _cosine(min(1.0, (step - start) / max(1, spec.steps - start)), r)
     if spec.schedule == "linear":
         p = min(1.0, (step - spec.warmup) / max(1, spec.steps - spec.warmup))
         return 1.0 - (1.0 - spec.final_ratio) * p
