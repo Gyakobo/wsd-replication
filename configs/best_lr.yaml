@@ -1,3 +1,21 @@
-# written by `python analyze.py pick_lr`
+# written by `python analyze.py pick_lr` (cosine, wsd) and `python analyze_v2.py pick_lr` (the rest)
 cosine: 0.0024
+cosine0_12k: 0.0024
+cosine_12k: 0.0024
+cosine_24k: 0.0012
+cosine_3k: 0.0024
+cosine_bs128: 0.0024
+cosine_bs256: 0.0024
+cosine_bs64: 0.0024
+cosine_gpt2s: 0.0006
+cosine_wt103: 0.0024
+linear0_12k: 0.0024
 wsd: 0.0012
+wsd_12k: 0.0012
+wsd_24k: 0.0012
+wsd_3k: 0.0012
+wsd_bs128: 0.0024
+wsd_bs256: 0.0024
+wsd_bs64: 0.0012
+wsd_gpt2s: 0.0006
+wsd_wt103: 0.0024
