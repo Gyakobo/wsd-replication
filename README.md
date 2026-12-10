@@ -53,6 +53,7 @@ python sweep.py configs/v2_0_pilot.yaml && python analyze_v2.py pilot        # ~
 python sweep.py configs/v2_1a_horizon_lr.yaml configs/v2_1b_batch_lr.yaml \
                 configs/v2_1c_gpt2s_lr.yaml configs/v2_1d_wikitext_lr.yaml
 python analyze_v2.py pick_lr        # adds the v2 LRs to configs/best_lr.yaml
+python sweep.py configs/v2_1e_grid_edges.yaml && python analyze_v2.py pick_lr   # grid-edge rule
 python sweep.py configs/v2_2_decay_to_zero.yaml configs/v2_3_batch_cooldown.yaml \
                 configs/v2_4_wd_shapes.yaml configs/v2_5_gpt2s.yaml configs/v2_6_long_rewarm.yaml \
                 configs/v2_7_warmup.yaml configs/v2_8_wikitext.yaml

@@ -197,4 +197,7 @@ Order: `python data/prepare_wikitext.py`; pilot; A1–A4; `python analyze_v2.py 
 
 ## Changes after data collection (v2)
 
-- (none yet)
+- 2026-12-10, after stage A: the grid-edge rule applied to two picks. `cosine_24k` was best at the
+  grid's lowest LR (1.2e-3) and `wsd_wt103` at its highest (2.4e-3). As pre-registered, one LR
+  was added beyond each edge (`configs/v2_1e_grid_edges.yaml`: cosine 6e-4 at 24k, seeds 0–1;
+  WSD 4.8e-3 on WikiText-103, seed 0) and `pick_lr` is rerun before stage B. No other change.

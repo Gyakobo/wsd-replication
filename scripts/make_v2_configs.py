@@ -101,6 +101,22 @@ study of this setup), 6k steps, seed 0. Needs: python data/prepare_wikitext.py
 """, runs)
 
 
+def stage_a_edges():
+    """Pre-registered grid-edge rule, applied after stage A (2026-12-10): pick_lr put cosine at
+    24k on the low edge (1.2e-3) and WSD on WikiText-103 on the high edge (2.4e-3)."""
+    runs = []
+    for s in (0, 1):
+        runs.append(dict(schedule="cosine", steps=24000, lr=6e-4, seed=s))
+    runs.append(dict(schedule="constant", steps=4800, lr=4.8e-3, seed=0, save_at="4800", **WT))
+    runs.append(dict(schedule="wsd", cooldown_shape="linear", cooldown_frac=0.2, steps=6000, lr=4.8e-3,
+                     seed=0, trunk="AUTO", trunk_steps=4800, **WT))
+    write("v2_1e_grid_edges.yaml", """
+v2 stage A5: the pre-registered grid-edge rule. cosine_24k was best at the lowest LR tried
+(1.2e-3), so 6e-4 is added (seeds 0-1); wsd_wt103 was best at the highest (2.4e-3), so 4.8e-3 is
+added (seed 0). Then rerun: python analyze_v2.py pick_lr
+""", runs)
+
+
 def stage_b():
     # B1: decay-to-zero baselines at every length, 5 seeds, each at its own 12k-tuned LR
     runs = []
@@ -248,5 +264,6 @@ Then: python analyze_v2.py pilot
 if __name__ == "__main__":
     pilot()
     stage_a()
+    stage_a_edges()
     stage_b()
     stage_b_more()

@@ -1,0 +1,9 @@
+# v2 stage A5: the pre-registered grid-edge rule. cosine_24k was best at the lowest LR tried
+# (1.2e-3), so 6e-4 is added (seeds 0-1); wsd_wt103 was best at the highest (2.4e-3), so 4.8e-3 is
+# added (seed 0). Then rerun: python analyze_v2.py pick_lr
+base: {}
+runs:
+- {schedule: cosine, steps: 24000, lr: 0.0006, seed: 0}
+- {schedule: cosine, steps: 24000, lr: 0.0006, seed: 1}
+- {schedule: constant, steps: 4800, lr: 0.0048, seed: 0, save_at: '4800', data_dir: data/wt103}
+- {schedule: wsd, cooldown_shape: linear, cooldown_frac: 0.2, steps: 6000, lr: 0.0048, seed: 0, trunk: AUTO, trunk_steps: 4800, data_dir: data/wt103}
