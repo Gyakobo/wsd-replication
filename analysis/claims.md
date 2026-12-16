@@ -37,12 +37,12 @@ Gap growth (gap at 24000 − gap at 3000; negative = gap grows): -0.0046 [-0.005
 | 5% | +0.0201 [+0.0153, +0.0248] (n=3) | +0.0132 [+0.0083, +0.0180] (n=3) |
 | 10% | +0.0011 [-0.0035, +0.0057] (n=3) | -0.0050 [-0.0095, -0.0006] (n=3) |
 | 20% | -0.0159 [-0.0189, -0.0130] (n=5) | -0.0203 [-0.0233, -0.0172] (n=5) |
-| 40% | -0.0244 [-0.0293, -0.0195] (n=3) | -0.0236 [-0.0293, -0.0179] (n=3) |
+| 40% | -0.0257 [-0.0290, -0.0223] (n=5) | -0.0251 [-0.0288, -0.0214] (n=5) |
 | 60% | -0.0241 [-0.0298, -0.0185] (n=3) | -0.0164 [-0.0223, -0.0105] (n=3) |
 
-linear: 10% beats cosine: inconclusive; 20% beats cosine: reproduced; 5% within ±0.02 of cosine: worse; 40% vs 20% -0.0096 [-0.0101, -0.0090] (n=3) → plateau: reproduced
+linear: 10% beats cosine: inconclusive; 20% beats cosine: reproduced; 5% within ±0.02 of cosine: worse; 40% vs 20% -0.0097 [-0.0101, -0.0094] (n=5) → plateau: reproduced
 
-sqrt: 10% beats cosine: reproduced; 20% beats cosine: reproduced; 5% within ±0.02 of cosine: equivalent; 40% vs 20% -0.0045 [-0.0060, -0.0030] (n=3) → plateau: reproduced
+sqrt: 10% beats cosine: reproduced; 20% beats cosine: reproduced; 5% within ±0.02 of cosine: equivalent; 40% vs 20% -0.0048 [-0.0056, -0.0041] (n=5) → plateau: reproduced
 
 ## C5. LR sensitivity and optimal peak LR (6000 steps, 2 seeds)
 
@@ -58,9 +58,9 @@ Best WSD LR / best cosine LR = 0.50 (Hägele et al.: about 0.5).
 
 ## Cosine to 0 vs cosine to 10% (12000 steps)
 
-cosine→0 − cosine→10%: -0.0122 [-0.0146, -0.0098] (n=3) → reproduced (Hägele et al.: annealing to zero lowers loss)
-WSD linear 20% − cosine→0: -0.0026 [-0.0053, +0.0001] (n=3) → equivalent
-WSD sqrt 20% − cosine→0: -0.0069 [-0.0097, -0.0041] (n=3) → equivalent
+cosine→0 − cosine→10%: -0.0133 [-0.0153, -0.0112] (n=5) → reproduced (Hägele et al.: annealing to zero lowers loss)
+WSD linear 20% − cosine→0: -0.0027 [-0.0044, -0.0009] (n=5) → equivalent
+WSD sqrt 20% − cosine→0: -0.0070 [-0.0089, -0.0051] (n=5) → equivalent
 
 ## C6. One constant-LR run + cooldowns replaces separate cosine runs
 

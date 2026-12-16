@@ -584,6 +584,7 @@ def figures(R, best, tables, res):
         add(f"TinyStories {int(L) // 1000}k: − linear→0", d.get("sqrt_vs_lin0"))
     for k in ("WSD sqrt 20% − cosine→0", "WSD sqrt 20% − linear→0"):
         add(f"TinyStories 48k: − {k.split('− ')[1]}", res.get("RQ17", {}).get(k))
+    for k in ("WSD sqrt 20% − cosine→0", "WSD sqrt 20% − linear→0"):
         add(f"WikiText-103 12k: − {k.split('− ')[1]}", res.get("RQ18", {}).get(k))
     add("124M model 12k: − cosine→0", res.get("RQ14", {}).get("WSD sqrt 20% − cosine→0"))
     for wd, d in res.get("RQ13", {}).items():
@@ -600,7 +601,7 @@ def figures(R, best, tables, res):
         ax.axvspan(-MARGIN, MARGIN, color="#eeeeee", zorder=0)
         ax.set_yticks(y)
         ax.set_yticklabels([lab for lab, _ in items], fontsize=7.5)
-        ax.set_xlabel("WSD (1−sqrt 20%) minus baseline, nats (95% CI); grey = ±0.02 margin")
+        ax.set_xlabel("WSD (1−sqrt, 20%) − baseline (nats, 95% CI)")
         save(fig, "v2_forest")
 
     # 6. re-warming vs WSD continuation, seed 0
@@ -629,6 +630,11 @@ def figures(R, best, tables, res):
             ax.plot([x["step"] for x in cv], [x["val_loss"] for x in cv], color=C["cosine"], lw=1.0,
                     ls="--", label="cosine trained for 24k")
         ax.set_xlim(10000, 24000)
+        ys = [l.get_ydata() for l in ax.get_lines()]
+        xs = [l.get_xdata() for l in ax.get_lines()]
+        vals = [y for x_, y_ in zip(xs, ys) for x, y in zip(x_, y_) if x >= 10000]
+        if vals:
+            ax.set_ylim(min(vals) - 0.02, max(vals) + 0.03)
         ax.set_xlabel("step")
         ax.set_ylabel("validation loss (nats)")
         ax.legend(frameon=False, fontsize=7.5)
