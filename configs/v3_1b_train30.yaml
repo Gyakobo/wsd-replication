@@ -1,0 +1,17 @@
+# v3 stage 1b: the 30% 1-sqrt cooldown of the four training arms (v2 has 10/20/40/60/80%). Run
+# after noise.py, which saves the checkpoints these branches start from. Next:
+# python analyze_v3.py predict, then commit and push analysis/v3_predictions.json.
+base: {}
+runs:
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 12000, seed: 0, trunk: AUTO, trunk_steps: 19200, batch_size: 32, warmup: 300, lr: 0.0012}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 12000, seed: 1, trunk: AUTO, trunk_steps: 19200, batch_size: 32, warmup: 300, lr: 0.0012}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 12000, seed: 2, trunk: AUTO, trunk_steps: 19200, batch_size: 32, warmup: 300, lr: 0.0012}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 6000, seed: 0, trunk: AUTO, trunk_steps: 5400, batch_size: 64, warmup: 150, lr: 0.0012}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 6000, seed: 1, trunk: AUTO, trunk_steps: 5400, batch_size: 64, warmup: 150, lr: 0.0012}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 6000, seed: 2, trunk: AUTO, trunk_steps: 5400, batch_size: 64, warmup: 150, lr: 0.0012}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 3000, seed: 0, trunk: AUTO, trunk_steps: 2700, batch_size: 128, warmup: 75, lr: 0.0024}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 3000, seed: 1, trunk: AUTO, trunk_steps: 2700, batch_size: 128, warmup: 75, lr: 0.0024}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 3000, seed: 2, trunk: AUTO, trunk_steps: 2700, batch_size: 128, warmup: 75, lr: 0.0024}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 1500, seed: 0, trunk: AUTO, trunk_steps: 1350, batch_size: 256, warmup: 38, lr: 0.0024}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 1500, seed: 1, trunk: AUTO, trunk_steps: 1350, batch_size: 256, warmup: 38, lr: 0.0024}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.3, steps: 1500, seed: 2, trunk: AUTO, trunk_steps: 1350, batch_size: 256, warmup: 38, lr: 0.0024}

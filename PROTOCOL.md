@@ -201,3 +201,92 @@ Order: `python data/prepare_wikitext.py`; pilot; A1–A4; `python analyze_v2.py 
   grid's lowest LR (1.2e-3) and `wsd_wt103` at its highest (2.4e-3). As pre-registered, one LR
   was added beyond each edge (`configs/v2_1e_grid_edges.yaml`: cosine 6e-4 at 24k, seeds 0–1;
   WSD 4.8e-3 on WikiText-103, seed 0) and `pick_lr` is rerun before stage B. No other change.
+
+---
+
+# Extension v3 (written 2026-12-19, before any v3 run)
+
+v2 found that the best cooldown length shrinks as the batch grows (RQ11). v3 asks **why**: is
+it set by the batch size itself, or by the *noise temperature* of training, the size of the
+random part of each step? It tests the answer with predictions made before the runs that check
+them, and with a theory model.
+
+## Arms
+
+Every arm trains 98.3M tokens of TinyStories (the 30M model; warmup fixed at 2.46M tokens) with
+WSD and a 1−sqrt cooldown. Arms differ only in batch size B (sequences of 256 tokens) and peak LR
+η. Defined in `v3.py`.
+
+- **Training arms** (v2's batch study at its tuned WSD LRs): B = 32, 64, 128, 256 at η = 1.2e-3,
+  1.2e-3, 2.4e-3, 2.4e-3. v3 adds their 30% cooldown (seeds 0–2) to v2's 10/20/40/60/80%.
+- **Held-out arms**, chosen so that the rules below disagree: B = 32 at η = 6e-4; B = 128 at
+  4.8e-3; B = 256 at 4.8e-3; B = 16 at 1.2e-3; B = 512 at 2.4e-3. Each has cooldowns of 10, 20,
+  30, 40, 60 and 80%, seeds 0–2. Their LRs are not tuned: the question is the best cooldown *at* a
+  given LR.
+
+## Quantities
+
+- **Best cooldown fraction c\*** of an arm: the seed-mean final loss at each grid fraction; a
+  parabola in ln(fraction) through the best grid point and its two neighbours; c\* is its vertex,
+  clipped to the neighbours' interval. If the best grid point is the grid's edge (10% or 80%), the
+  grid-edge rule adds 5% or 90% for that arm (`analyze_v3.py edges`), and c\* is recomputed. A 95%
+  interval comes from resampling seeds (2000 draws); it does not include the error of the
+  parabola itself.
+- **Gradient noise** (`noise.py`) at each trunk checkpoint where a cooldown of the grid starts:
+  McCandlish et al.'s two-batch estimator of |G|² and tr Σ (per-sequence covariance), from 4
+  repeats of 128 micro-batches of 8 sequences (the same sequences for every checkpoint),
+  B_noise = tr Σ / |G|², both on raw gradients and in Adam's preconditioned space
+  g / (sqrt(v̂) + ε), using the second moments saved in the checkpoint.
+- **Predictors**, one number per arm, using the noise measured where a 20% cooldown starts (80% of
+  training), averaged over seeds:
+  - `batch`: B / B_noise (raw); the batch size relative to the noise scale (H_B)
+  - `lin`: η / B; SGD's temperature (H_lin)
+  - `sqrt`: η / √B; Adam's square-root scaling rule, Malladi et al. 2022 (H_sqrt)
+  - `meas`: η · tr Σ_Adam / B; the measured temperature in the space where AdamW steps (H_meas)
+
+## Research questions and decision rules
+
+- **RQ20 (noise along training).** Does B_noise grow during training in every arm, as
+  McCandlish et al. report? Descriptive: Spearman's ρ between step and B_noise per arm.
+- **RQ21 (what the cooldown removes).** Is the loss that a 20% cooldown removes (small-eval
+  validation loss at its start minus at its end) larger when the measured temperature is higher?
+  Reproduced if Spearman's ρ across all nine arms is > 0 with permutation p < 0.05.
+- **RQ22 (primary: held-out prediction).** For each predictor, fit ln c\* = a + b·ln x on the four
+  training arms. `python analyze_v3.py predict` writes the held-out arms' predicted c\* to
+  `analysis/v3_predictions.json`, which is committed and pushed before any held-out cooldown is
+  run. Score: the mean |ln c\*_pred − ln c\*_obs| over the five held-out arms. A rule **wins** if
+  its error is the lowest and its mean regret (loss at the grid fraction nearest its prediction
+  minus the arm's best grid loss) is below that of always using a 20% cooldown.
+  Secondary, over all nine arms: Spearman's ρ of c\* with each predictor; leave-one-arm-out error;
+  and the exponent k in a temperature η / B^k, from ln c\* = a + b ln η + c ln B (k = −c/b,
+  bootstrap interval over seeds), compared with 1 (SGD), 0.5 (square-root rule) and the
+  theory model's value for an Adam-like optimizer.
+- **RQ23 (theory).** In the noisy quadratic model (`nqm.py`; Zhang et al. 2019, exact expected
+  loss), with SGD and with an Adam-like optimizer (RMSprop with exact second moments), at a fixed
+  budget of examples: does c\* depend on η and B only through η / B^k, and what is k? Measured
+  as the slope of ln η_½ against ln B, where η_½ is the LR at which c\* first reaches 0.5.
+  (Run before this protocol was written, to choose the hypotheses: SGD k = 1.00, Adam-like
+  k = 0.75. The model is deterministic, so rerunning it gives the same numbers.)
+
+Observed before writing this protocol, from v2 runs only (no v3 run): with the 10–80% grid, c\* of
+the training arms is 0.33 (B = 32), 0.27 (B = 64), 0.27 (B = 128) and 0.19 (B = 256). The
+held-out arms were chosen afterwards to separate the rules; their outcome is unknown.
+
+## Runs and compute
+
+`python scripts/make_v3_configs.py` writes the sweep files. RTX 3070 Ti estimates:
+
+| step | what | GPU-hours |
+|---|---|---|
+| `sweep.py configs/v3_1_trunks.yaml` | held-out arms' trunks | ~5.5 |
+| `noise.py all` | measure 162 checkpoints; re-train missing training-arm checkpoints | 0.5 (+ up to 4) |
+| `sweep.py configs/v3_1b_train30.yaml` | training arms' 30% cooldowns | ~1.3 |
+| `analyze_v3.py predict`, commit, push | predictions | 0 |
+| `sweep.py configs/v3_2_heldout.yaml` | held-out cooldowns | ~13 |
+| `analyze_v3.py edges` (+ `configs/v3_3_edges.yaml` if written) | grid-edge rule | 0–3 |
+| `nqm.py`, `analyze_v3.py report` | theory, verdicts, figures | CPU |
+| **total** | | **~21–27** |
+
+## Changes after data collection (v3)
+
+(none yet)

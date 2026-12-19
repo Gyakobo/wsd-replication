@@ -63,6 +63,25 @@ python analyze_v2.py report         # analysis/claims_v2.md, figures/v2_*
 `configs/v2_*.yaml` are written by `scripts/make_v2_configs.py`. If `checkpoints/` from v1 was
 deleted, `sweep.py` re-trains the v1 trunks and cosine runs it needs (listed first in its plan).
 
+## Extension v3 (pre-registered 2026-12-19)
+
+Why does the best cooldown length shrink with batch size? v3 measures gradient noise at trunk
+checkpoints, tests which "noise temperature" predicts the best cooldown on five held-out arms
+(predictions committed before those runs), and checks the answer in a noisy quadratic model.
+See PROTOCOL.md, "Extension v3". Run in order, each in an open terminal (use `nohup ... &` to
+leave it running):
+
+```
+python scripts/make_v3_configs.py
+python sweep.py configs/v3_1_trunks.yaml        # ~5.5 h
+python noise.py all                             # ~0.5 h (+ re-training missing checkpoints)
+python sweep.py configs/v3_1b_train30.yaml      # ~1.3 h
+python analyze_v3.py predict                    # then: git add analysis/v3_predictions.json; commit; push
+python sweep.py configs/v3_2_heldout.yaml       # ~13 h
+python analyze_v3.py edges                      # writes configs/v3_3_edges.yaml only if needed
+python nqm.py && python analyze_v3.py report
+```
+
 ## Files
 
 | File | What it does |

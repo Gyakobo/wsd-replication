@@ -1,0 +1,19 @@
+# v3 stage 1a (RQ20-RQ22): constant-LR trunks of the five held-out arms (seeds 0-2), saving every
+# cooldown start of the grid and its edge extensions. Next: python noise.py all
+base: {}
+runs:
+- {schedule: constant, steps: 19200, seed: 0, batch_size: 32, warmup: 300, lr: 0.0006, save_at: '1200,2400,4800,7200,8400,9600,10800,11400'}
+- {schedule: constant, steps: 19200, seed: 1, batch_size: 32, warmup: 300, lr: 0.0006, save_at: '1200,2400,4800,7200,8400,9600,10800,11400'}
+- {schedule: constant, steps: 19200, seed: 2, batch_size: 32, warmup: 300, lr: 0.0006, save_at: '1200,2400,4800,7200,8400,9600,10800,11400'}
+- {schedule: constant, steps: 2850, seed: 0, batch_size: 128, warmup: 75, lr: 0.0048, save_at: '300,600,1200,1800,2100,2400,2700,2850'}
+- {schedule: constant, steps: 2850, seed: 1, batch_size: 128, warmup: 75, lr: 0.0048, save_at: '300,600,1200,1800,2100,2400,2700,2850'}
+- {schedule: constant, steps: 2850, seed: 2, batch_size: 128, warmup: 75, lr: 0.0048, save_at: '300,600,1200,1800,2100,2400,2700,2850'}
+- {schedule: constant, steps: 1425, seed: 0, batch_size: 256, warmup: 38, lr: 0.0048, save_at: '150,300,600,900,1050,1200,1350,1425'}
+- {schedule: constant, steps: 1425, seed: 1, batch_size: 256, warmup: 38, lr: 0.0048, save_at: '150,300,600,900,1050,1200,1350,1425'}
+- {schedule: constant, steps: 1425, seed: 2, batch_size: 256, warmup: 38, lr: 0.0048, save_at: '150,300,600,900,1050,1200,1350,1425'}
+- {schedule: constant, steps: 22800, seed: 0, batch_size: 16, warmup: 600, lr: 0.0012, save_at: '2400,4800,9600,14400,16800,19200,21600,22800'}
+- {schedule: constant, steps: 22800, seed: 1, batch_size: 16, warmup: 600, lr: 0.0012, save_at: '2400,4800,9600,14400,16800,19200,21600,22800'}
+- {schedule: constant, steps: 22800, seed: 2, batch_size: 16, warmup: 600, lr: 0.0012, save_at: '2400,4800,9600,14400,16800,19200,21600,22800'}
+- {schedule: constant, steps: 712, seed: 0, batch_size: 512, warmup: 19, lr: 0.0024, save_at: '75,150,300,450,525,600,675,712'}
+- {schedule: constant, steps: 712, seed: 1, batch_size: 512, warmup: 19, lr: 0.0024, save_at: '75,150,300,450,525,600,675,712'}
+- {schedule: constant, steps: 712, seed: 2, batch_size: 512, warmup: 19, lr: 0.0024, save_at: '75,150,300,450,525,600,675,712'}
