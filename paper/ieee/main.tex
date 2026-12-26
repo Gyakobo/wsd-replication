@@ -20,24 +20,24 @@
 \history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
 \doi{10.1109/ACCESS.2017.DOI}
 
-\title{When Does Warmup-Stable-Decay Pay Off? A Single-GPU Study of Learning-Rate Schedules Across Batch Size, Training Length, Data, and Model Size}
+\title{What Sets the Cooldown? A Gradient-Noise Temperature Predicts the Best Warmup-Stable-Decay Cooldown Length}
 
 \author{\uppercase{Andrew Gyakobo}\authorrefmark{1}}
 \address[1]{Independent Researcher, Voorhees, NJ 08043, USA (e-mail: andygyakobo@gmail.com)}
 \tfootnote{This work received no external funding.}
 
 \markboth
-{Gyakobo: When Does Warmup-Stable-Decay Pay Off?}
-{Gyakobo: When Does Warmup-Stable-Decay Pay Off?}
+{Gyakobo: What Sets the Cooldown?}
+{Gyakobo: What Sets the Cooldown?}
 
 \corresp{Corresponding author: Andrew Gyakobo (e-mail: andygyakobo@gmail.com).}
 
 \begin{abstract}
-Warmup-stable-decay (WSD) learning-rate schedules hold the learning rate constant and decay it only in a short final cooldown, so one run can be stopped or extended at any point. H\"agele et al.\ (2024) reported that WSD matches the cosine schedule while making multi-length studies far cheaper. We test those claims, and when they hold, on one consumer GPU: 466 pre-registered, seed-paired training runs (about 111 GPU-hours) of 30M- and 124M-parameter GPT models on TinyStories and WikiText-103. All six replicated claims hold in direction: WSD matches or beats cosine-to-10\% at every length from 3k to 48k steps, a $1-\sqrt{\cdot}$ cooldown beats a linear one, and stopping a long cosine run early costs 0.13 to 0.20\nats. The extensions qualify them. First, the best cooldown length depends on batch size: about 40\% of training at 8k-token batches but 20\% at 64k-token batches, consistent with gradient noise setting how long the decay must be. Second, against decay-to-zero baselines tuned for themselves, WSD's advantage shrinks with training length and reverses by 24k to 48k steps, where linear or cosine decay to zero is slightly better. Third, re-warming a finished cosine run to extend it costs 0.035\nats against continuing a WSD run. WSD's advantage survives changes in weight decay and model size, and shrinks with long warmup. The practical case for WSD is flexibility at equal quality, not lower loss. Code, configurations and all per-run results are released.
+Warmup-stable-decay (WSD) learning-rate schedules decay the learning rate only in a final cooldown, but its length is set by rules of thumb, typically 20\% of training. We ask what sets it. On one consumer GPU we trained 566 seed-paired GPT models (30M and 124M parameters, about 130 GPU-hours), first replicating six claims of H\"agele et al.\ (2024), then varying batch size and learning rate. At tuned learning rates the best cooldown fraction falls from 0.35 to 0.20 as the batch grows from 8k to 64k tokens, and at a fixed batch it moves with the learning rate. We measured gradient noise at 162 checkpoints, pre-registered four rules that predict the best cooldown, and tested them on held-out batch sizes and learning rates, with the predictions committed before those runs. A measured noise temperature, the learning rate times the Adam-preconditioned gradient variance over the batch size, had the lowest held-out error; choosing cooldowns by it lost 0.003\nats against the best grid point, against 0.018 for a fixed 20\%. The plain ratio $\eta/B$ came close and was the most accurate below the gradient noise scale, while Adam's square-root scaling rule failed. Over all arms the best cooldown depends on $\eta/B^k$ with $k=1.21$ [1.17, 1.25], close to the SGD value of 1 and far from Adam's 0.5. Above the noise scale every rule overestimated the cooldown. The replication holds: WSD matches or beats cosine from 3k to 48k steps, though tuned decay-to-zero schedules catch up in long runs.
 \end{abstract}
 
 \begin{keywords}
-Learning-rate schedules, warmup-stable-decay, cosine annealing, language models, batch size, replication, reproducibility.
+Learning-rate schedules, warmup-stable-decay, cooldown, gradient noise, batch size, language models, pre-registration, replication.
 \end{keywords}
 
 \titlepgskip=-21pt
@@ -48,18 +48,19 @@ Learning-rate schedules, warmup-stable-decay, cosine annealing, language models,
 \section{Introduction}
 \label{sec:introduction}
 
-\PARstart{T}{he} learning-rate schedule is a choice every language-model training run must make, and the most common choice, cosine annealing~\cite{loshchilov2017sgdr}, has a structural cost: its decay must be planned for a fixed training length. A cosine run cannot be stopped early or extended without losing quality, so studies that need several training lengths, such as scaling-law fits~\cite{kaplan2020scaling,hoffmann2022chinchilla}, train one run per length.
+\PARstart{T}{he} learning-rate schedule is a choice every language-model training run must make. Cosine annealing~\cite{loshchilov2017sgdr}, the common choice, must be planned for a fixed training length: a cosine run cannot be stopped early or extended without losing quality. Warmup-stable-decay (WSD) schedules remove that cost. The learning rate stays constant after warmup and is decayed only in a final \emph{cooldown}~\cite{zhai2022scaling,hu2024minicpm,deepseek2024llm}, so one run can be cooled down from several checkpoints. H\"agele et al.~\cite{hagele2024scaling} showed that WSD matches cosine and makes multi-length studies far cheaper.
 
-Warmup-stable-decay (WSD) schedules remove this cost. The learning rate stays constant after warmup and is decayed only in a short final \emph{cooldown}~\cite{zhai2022scaling,hu2024minicpm,deepseek2024llm}. Because the constant phase does not depend on the final length, one run can be cooled down from several checkpoints. H\"agele et al.~\cite{hagele2024scaling} studied WSD systematically and reported that it matches or beats cosine, that the cooldown's shape and length matter, and that scaling-law experiments can then be run for a fraction of the usual compute.
+How long should the cooldown be? Practice uses rules of thumb, most often 20\% of training~\cite{hagele2024scaling,dremov2025cooldown}. Wang et al.~\cite{wang2025annealing} fitted the best annealing ratio as a power law in the peak learning rate, and theory in convex or quadratic models links decay to gradient noise~\cite{schaipp2025convex,liu2025thermo,bergsma2025straight}. But no study has tested, in language-model training, what quantity sets the cooldown length, or whether it can be predicted before training.
 
-Those results come from batches of about 0.1M tokens, web-scale data and data-centre accelerators. Many practitioners, including students and independent researchers, train much smaller models with much smaller batches on one consumer GPU. In an earlier version of this study we replicated the central claims in that regime. Here we ask the question that a replication alone leaves open: \emph{under which conditions} does WSD pay off? We vary batch size, training length, the learning rate tuned for each length, the baseline schedule, weight decay, warmup, the cooldown shape, the corpus and the model size, all on one RTX~3070~Ti.
+This paper does both, on one RTX~3070~Ti. In earlier rounds of this study we replicated H\"agele et al.'s claims at small scale and found that the best cooldown shortens as the batch grows. Here we ask why. We measure gradient noise along training, pre-register four candidate rules (the batch size relative to the noise scale; the SGD temperature $\eta/B$; Adam's square-root rule $\eta/\sqrt{B}$; and a measured temperature in Adam's preconditioned space), and test each on held-out batch sizes and learning rates whose predictions were committed before the runs. A noisy quadratic model gives the theoretical baseline.
 
 Our contributions are:
 \begin{itemize}
-  \item A seed-paired, pre-registered replication of six claims of H\"agele et al., extended to training four times longer, a second corpus and a 124M-parameter model (Section~\ref{sec:replication}).
-  \item Evidence that the optimal cooldown length depends on batch size: about 40\% of training at 8k-token batches, 20\% at 64k (Section~\ref{sec:batch}).
-  \item A comparison against decay-to-zero baselines tuned for themselves, showing that WSD's loss advantage is a short-run effect that reverses for longer training (Section~\ref{sec:d2z}).
-  \item Checks of horizon-dependent learning rates, weight decay, warmup, cooldown shape, and the cost of re-warming a finished run (Sections~\ref{sec:lr} to \ref{sec:rewarm}), and an open implementation in which cooldowns branch from checkpoints of one run, verified to be exact.
+  \item A pre-registered, held-out test of what sets the best WSD cooldown length. A measured noise temperature predicts it best, the simple ratio $\eta/B$ nearly as well, and Adam's square-root rule poorly (Section~\ref{sec:v3}).
+  \item An estimate of the exponent $k$ in a cooldown temperature $\eta/B^k$ for AdamW: $k=1.21$ [1.17, 1.25], against 1 for SGD and 0.75 in an Adam-like noisy quadratic model, which we also report (Section~\ref{sec:nqm}).
+  \item Measurements of the gradient noise scale, raw and Adam-preconditioned, at 162 checkpoints across eight batch-size and learning-rate settings (Section~\ref{sec:noise}).
+  \item A seed-paired, pre-registered replication of six claims of H\"agele et al., with extensions to batch size, training length, tuned decay-to-zero baselines, weight decay, warmup, cooldown shape, a second corpus and a 124M-parameter model (Sections~\ref{sec:replication} to \ref{sec:rewarm}).
+  \item A practical rule for choosing the cooldown length without a sweep, and an open implementation in which cooldowns branch exactly from checkpoints of one run.
 \end{itemize}
 
 % ===========================================================================
@@ -75,7 +76,11 @@ Let $\eta_{\max}$ be the peak learning rate, $T$ the number of steps, $W$ the wa
 where $T_c=T-\lfloor cT\rceil$ starts a cooldown that takes a fraction $c$ of training and $f(p)$ is the cooldown shape: linear $1-p$, $1-\sqrt{p}$, or a half cosine $\tfrac12(1+\cos\pi p)$. Cosine to $r=0.1$ is the common default. Cosine and linear decay to $r=0$ are the \emph{decay-to-zero} baselines.
 
 \subsection{Related work}
-Constant learning rates with a final cooldown were used to train vision transformers~\cite{zhai2022scaling}; MiniCPM introduced the name WSD~\cite{hu2024minicpm}, and DeepSeek used a multi-step variant~\cite{deepseek2024llm}. H\"agele et al.~\cite{hagele2024scaling} compared WSD and cosine systematically and proposed using cooldowns from one run for scaling laws. Wen et al.~\cite{wen2024riverValley} explain the cooldown with a ``river valley'' loss landscape: a high learning rate moves quickly along the valley while bouncing between its walls, and the decay settles the iterate on the valley floor. Bergsma et al.~\cite{bergsma2025straight} find that linear decay to zero beats other schedules for LLM pretraining. Bjorck et al.~\cite{bjorck2025horizons} show that the optimal learning rate falls as the token horizon grows. Gradient noise grows as the batch shrinks~\cite{mccandlish2018largebatch}, and decaying the learning rate acts much like increasing the batch size~\cite{smith2018batch}; both suggest that the right amount of decay should depend on batch size, which we test. Schedule-free optimization~\cite{defazio2024schedulefree} removes the schedule and is outside our scope.
+\emph{WSD and cooldowns.} Constant learning rates with a final cooldown were used to train vision transformers~\cite{zhai2022scaling}; MiniCPM introduced the name WSD~\cite{hu2024minicpm}, and DeepSeek used a multi-step variant~\cite{deepseek2024llm}. H\"agele et al.~\cite{hagele2024scaling} compared WSD and cosine systematically. Dremov et al.~\cite{dremov2025cooldown} studied the cooldown's shape and dynamics with its length fixed at 20\%. Wen et al.~\cite{wen2024riverValley} explain the cooldown with a ``river valley'' landscape: a high learning rate moves fast along the valley while bouncing between its walls, and the decay settles the iterate on the floor.
+
+\emph{Cooldown length.} Wang et al.~\cite{wang2025annealing} fitted the best annealing ratio as a power law in the peak learning rate (exponent about 0.7 for dense models) and found it stable across model sizes; they give no rule for batch size and no link to gradient noise. In convex theory, Schaipp et al.~\cite{schaipp2025convex} find that the best cooldown is the whole run when the base learning rate is fully tuned, and shorter for a fixed one. Liu et al.~\cite{liu2025thermo} derive decay times in a toy valley model, which depend on gradient noise for sign-based (Adam-like) updates. Singh et al.~\cite{singh2025infinite} report shorter cooldowns doing better at higher constant learning rates in continual pretraining, the opposite trend to ours.
+
+\emph{Noise, batch size and decay.} The gradient noise scale $B_{\text{noise}}$ predicts the batch size beyond which larger batches stop paying~\cite{mccandlish2018largebatch}. Decaying the learning rate acts much like increasing the batch~\cite{smith2018batch}, and Bergsma et al.~\cite{bergsma2025straight} argue that decay to zero helps most when noise is high. For SGD the linear scaling rule ($\eta\propto B$) keeps the dynamics fixed; for Adam the stochastic-differential-equation analysis gives a square-root rule ($\eta\propto\sqrt{B}$)~\cite{malladi2022sde}. The noisy quadratic model~\cite{zhang2019nqm} reproduces many batch-size effects exactly. Bjorck et al.~\cite{bjorck2025horizons} show that the best learning rate falls as the token horizon grows. Schedule-free optimization~\cite{defazio2024schedulefree} removes the schedule and is outside our scope.
 
 % ===========================================================================
 \section{Methods}
@@ -90,7 +95,7 @@ The outcome of every comparison is the final validation loss (nats) on the same 
 For each seed, a constant-learning-rate \emph{trunk} saves its full state (weights, AdamW moments, data-sampler state) at every step where a cooldown starts, and each WSD run resumes from that checkpoint and trains only its cooldown. Since WSD equals the constant schedule before $T_c$, a branch is the same run as WSD trained from scratch. A unit test confirms bit-identical results in fp32 on CPU, and branched and from-scratch runs on the GPU agreed to five decimal places. Re-warming (Section~\ref{sec:rewarm}) branches from a finished cosine run in the same way.
 
 \subsection{Protocol and statistics}
-The study ran in two pre-registered rounds, each written before its runs~\cite{gyakobo2026wsdv1}. The equivalence margin is $\delta=0.02$\nats~\cite{wellek2010equivalence}. A ``matches'' claim is \emph{equivalent} if the whole interval lies within $\pm\delta$, otherwise \emph{better} or \emph{worse} if it lies entirely below or above zero, otherwise \emph{inconclusive}. A ``beats'' claim is \emph{reproduced} if the interval lies entirely on the predicted side of zero. Learning rates were tuned per schedule and setting on a factor-of-two grid, with a pre-registered rule to extend any grid whose best value lay on its edge; it was applied twice and both picks stood. Seeds were three or five per comparison, as stated. Table~\ref{tab:experiments} lists the experiments. In total the study used 466 runs and about 111 GPU-hours; no run diverged.
+The study ran in three pre-registered rounds, each written before its runs~\cite{gyakobo2026wsdv1}. The equivalence margin is $\delta=0.02$\nats~\cite{wellek2010equivalence}. A ``matches'' claim is \emph{equivalent} if the whole interval lies within $\pm\delta$, otherwise \emph{better} or \emph{worse} if it lies entirely below or above zero, otherwise \emph{inconclusive}. A ``beats'' claim is \emph{reproduced} if the interval lies entirely on the predicted side of zero. Learning rates were tuned per schedule and setting on a factor-of-two grid, with a pre-registered rule to extend any grid whose best value lay on its edge; it was applied twice and both picks stood. Seeds were three or five per comparison, as stated. Table~\ref{tab:experiments} lists the experiments. In total the study used 566 training runs and about 130 GPU-hours, plus about 20 GPU-hours to re-create deleted checkpoints. No run was flagged as diverged; one constant-LR trunk became unstable and its arm was dropped before its cooldowns ran (Section~\ref{sec:v3methods}).
 
 \begin{table}[!t]
 \centering
@@ -114,9 +119,29 @@ RQ16 & Warmup of 100 to 3000 steps \\
 RQ17 & Training 4$\times$ longer (48k steps, 393M tokens) \\
 RQ18 & A second corpus (WikiText-103) \\
 RQ19 & Re-warming a finished cosine run vs continuing WSD \\
+RQ20 & Does the gradient noise scale grow during training? \\
+RQ21 & Does a 20\% cooldown remove more loss at a higher noise temperature? \\
+RQ22 & Which rule predicts the best cooldown on held-out arms? (primary) \\
+RQ23 & Which temperature sets the cooldown in a noisy quadratic model? \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{What sets the cooldown: design of the third round}
+\label{sec:v3methods}
+\emph{Arms.} Every arm trains 98.3M tokens of TinyStories with the 30M model, WSD and a $1-\sqrt{\cdot}$ cooldown, with warmup fixed at 2.46M tokens; arms differ only in batch size $B$ (sequences of 256 tokens) and peak learning rate $\eta$. Four \emph{training} arms are the batch study of Section~\ref{sec:batch} at its tuned WSD learning rates: $B=32,64,128,256$ at $\eta=1.2,1.2,2.4,2.4\times10^{-3}$. Four \emph{held-out} arms were chosen so that the candidate rules disagree: $B=32$ at $6\times10^{-4}$, $B=128$ at $4.8\times10^{-3}$, $B=16$ at $1.2\times10^{-3}$ and $B=512$ at $2.4\times10^{-3}$; their learning rates are deliberately not tuned, since the question is the best cooldown \emph{at} a given learning rate. A fifth held-out arm, $B=256$ at $4.8\times10^{-3}$, was dropped before any of its cooldowns ran: its constant-learning-rate trunk was unstable (one seed's validation loss rose from 3.77 to 4.66). Every arm has cooldowns of 10, 20, 30, 40, 60 and 80\% of training, three seeds each.
+
+\emph{Best cooldown fraction.} For each arm, $c^*$ is the vertex of a parabola in $\ln c$ through the seed-mean loss at the best grid point and its two neighbours, clipped to their interval. If the best point lies on the grid's edge, one extension (5\% or 90\%) is added; if the best point is still on the edge, $c^*$ is reported as that edge value and flagged. A 95\% interval comes from resampling seeds; with three seeds it understates the uncertainty, and the parabola's own error is not included.
+
+\emph{Gradient noise.} At every trunk checkpoint where a cooldown of the grid starts (20 to 90\% of training), we estimate the squared norm of the mean gradient $|G|^2$ and the trace of the per-sequence gradient covariance $\operatorname{tr}\Sigma$ with McCandlish et al.'s two-batch estimator~\cite{mccandlish2018largebatch}: 4 repeats of 128 micro-batches of 8 sequences, the same sequences at every checkpoint, so $B_{\text{small}}=8$ and $B_{\text{big}}=1024$ sequences. Then $B_{\text{noise}}=\operatorname{tr}\Sigma/|G|^2$. We compute both on raw gradients and in Adam's preconditioned space, $g/(\sqrt{\hat v}+\epsilon)$, using the second moments $\hat v$ saved in the checkpoint, where AdamW actually steps.
+
+\emph{Predictors.} Each rule is a single number per arm, using the noise measured where a 20\% cooldown starts (80\% of training), averaged over seeds: \texttt{batch}, $B/B_{\text{noise}}$ (raw); \texttt{lin}, $\eta/B$; \texttt{sqrt}, $\eta/\sqrt{B}$; and \texttt{meas}, $\eta\operatorname{tr}\Sigma_{\text{Adam}}/B$. For each, $\ln c^*=a+b\ln x$ was fitted on the four training arms, and the fitted line predicted the held-out arms. These predictions were committed to the public repository before any held-out cooldown was run.
+
+\emph{Decision rule.} A rule wins if it has the lowest mean $|\ln c^*_{\text{pred}}-\ln c^*_{\text{obs}}|$ over the held-out arms and its mean regret (the loss at the grid fraction nearest its prediction minus the arm's best grid loss) is below that of always using 20\%. Secondary analyses over all eight arms: Spearman's $\rho$ between each predictor and $c^*$, leave-one-arm-out error, and the exponent $k$ in a temperature $\eta/B^k$ from $\ln c^*=a+b\ln\eta+c\ln B$, $k=-c/b$.
+
+\subsection{Noisy quadratic model}
+\label{sec:nqmmethods}
+In the noisy quadratic model~\cite{zhang2019nqm} the loss is $\tfrac12\sum_i h_i\theta_i^2$ with $h_i=1/i$ ($i\le300$), and a batch of $B$ examples gives gradient noise of variance $\sigma^2h_i/B$. We track the exact expected second moments, so there is no sampling noise, at a fixed budget of $2^{16}$ examples. SGD steps with learning rate $\eta f(t)$; an Adam-like optimizer divides it per coordinate by the root of the exact expected squared gradient (RMSprop with exact second moments). For each optimizer, batch size and $\eta$ we find the best cooldown fraction $c^*$ and the learning rate $\eta_{1/2}$ at which $c^*$ first reaches 0.5. If $c^*$ depends on $\eta/B^k$ alone, $\ln\eta_{1/2}$ grows with slope $k$ in $\ln B$.
 
 \subsection{Relation to a companion study}
 A companion study by the same author fits loss-curve laws to this GPT on TinyStories and FineWeb-Edu at widths 256 to 640, batch 32 and weight decay 0.1~\cite{gyakobo2026losscurve}. To keep the two studies distinct, the extensions here vary only settings that study holds fixed (batch size, per-length learning rates, the decay-to-zero baselines' own learning rates, weight decay, warmup, cooldown shape), use a width (768) and a corpus (WikiText-103) it does not, and use none of its runs.
@@ -203,7 +228,81 @@ Batch & Shape & 10\% & 20\% & 40\% & 60\% & 80\% \\
 \label{fig:batch}
 \end{figure*}
 
-The best cooldown moves from 40\% of training at 8k-token batches to 20\% at 64k, for both shapes. The pre-registered test compares $\Delta(b)$, the loss of a 40\% cooldown minus a 20\% one at batch $b$. It rises from $-0.0096$ to $+0.0002$\nats for linear cooldowns and from $-0.0045$ to $+0.0092$ for $1-\sqrt{\cdot}$; the contrasts $\Delta(64\text{k})-\Delta(8\text{k})$ are $+0.0098$ [$+0.0091$, $+0.0104$] and $+0.0137$ [$+0.0122$, $+0.0153$]. For $1-\sqrt{\cdot}$, $\Delta$ rises monotonically with batch size. The batch size also changes how long a cooldown can go wrong: at 64k-token batches an 80\% $1-\sqrt{\cdot}$ cooldown is worse than cosine by 0.022\nats. The largest batch also gives WSD its largest lead over cosine (0.046\nats), with the best WSD learning rate rising from $1.2\times10^{-3}$ to $2.4\times10^{-3}$ at 32k tokens and above while the best cosine rate stayed at $2.4\times10^{-3}$. The ``20\% cooldown'' rule of thumb is therefore a large-batch result; small-batch training should use a longer one.
+The best cooldown moves from 40\% of training at 8k-token batches to 20\% at 64k, for both shapes. The pre-registered test compares $\Delta(b)$, the loss of a 40\% cooldown minus a 20\% one at batch $b$. It rises from $-0.0096$ to $+0.0002$\nats for linear cooldowns and from $-0.0045$ to $+0.0092$ for $1-\sqrt{\cdot}$; the contrasts $\Delta(64\text{k})-\Delta(8\text{k})$ are $+0.0098$ [$+0.0091$, $+0.0104$] and $+0.0137$ [$+0.0122$, $+0.0153$]. For $1-\sqrt{\cdot}$, $\Delta$ rises monotonically with batch size. The batch size also changes how long a cooldown can go wrong: at 64k-token batches an 80\% $1-\sqrt{\cdot}$ cooldown is worse than cosine by 0.022\nats. The largest batch also gives WSD its largest lead over cosine (0.046\nats), with the best WSD learning rate rising from $1.2\times10^{-3}$ to $2.4\times10^{-3}$ at 32k tokens and above while the best cosine rate stayed at $2.4\times10^{-3}$. The ``20\% cooldown'' rule of thumb is therefore a large-batch result; small-batch training should use a longer one. The next subsection asks what sets the length.
+
+\subsection{What sets the cooldown length}
+\label{sec:v3}
+
+\subsubsection{Theory: a single temperature}
+\label{sec:nqm}
+In the noisy quadratic model, the best cooldown fraction depends on $\eta$ and $B$ only through one combination (Fig.~\ref{fig:nqm}). For SGD the curves of $c^*$ against $\eta$ for seven batch sizes collapse onto one when plotted against $\eta/B$: the slope of $\ln\eta_{1/2}$ against $\ln B$ is 1.00, the linear scaling rule. For the Adam-like optimizer they collapse against $\eta/B^{0.75}$ (slope 0.75), between the square-root rule (0.5) and SGD. In both, a higher temperature calls for a longer cooldown, and $c^*$ rises steeply over a narrow range of temperatures.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{v3_nqm.pdf}
+\caption{Noisy quadratic model. Top: best cooldown fraction against peak learning rate for seven batch sizes. Bottom: the same against $\eta/B^k$ with $k$ fitted from $\eta_{1/2}$; the curves collapse. Left, SGD ($k=1.00$); right, an Adam-like optimizer ($k=0.75$).}
+\label{fig:nqm}
+\end{figure*}
+
+\subsubsection{Gradient noise along training}
+\label{sec:noise}
+The raw gradient noise scale at 80\% of training ranged from 42 sequences (11k tokens) for $B=512$ to 181 sequences (46k tokens) for $B=128$ (Fig.~\ref{fig:noise}). It grew during training in seven of the eight arms, as McCandlish et al.\ report (RQ20); the exception, $B=32$ at $1.2\times10^{-3}$, stayed between 119 and 143 sequences. Only the $B=512$ arm trains far above its noise scale ($B/B_{\text{noise}}=12$); $B=256$ and $B=128$ at $4.8\times10^{-3}$ sit near 1.5, and the rest below 1. In Adam's preconditioned space the noise scale is ordered by the training batch, most likely because the second moments that precondition the gradient include the training batch's own noise.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{v3_noise.pdf}
+\caption{Gradient noise scale along training for every arm, raw (left) and in Adam's preconditioned space (right); mean of three seeds. Dashed: held-out arms.}
+\label{fig:noise}
+\end{figure*}
+
+\subsubsection{Held-out prediction}
+Table~\ref{tab:heldout} and Fig.~\ref{fig:cstar} give the result of the pre-registered test (RQ22). The training arms' best cooldown fell from 0.351 ($B=32$) through 0.276 ($B=64$) and 0.274 ($B=128$) to 0.201 ($B=256$). The pair $B=64$ and $B=128$ is telling: they share $\eta/B$ and reach the same $c^*$, while $B=32$ and $B=128$, which share $\eta/\sqrt{B}$, do not.
+
+\begin{table}[!t]
+\centering
+\caption{Best cooldown fraction $c^*$ of the held-out arms and each rule's prediction, committed before the runs. Below: mean absolute error in $\ln c^*$ over the four held-out arms, mean regret (loss at the grid fraction nearest the prediction minus the best grid loss, nats), and the error without the $B=512$ arm (exploratory).}
+\label{tab:heldout}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Held-out arm & observed & \texttt{batch} & \texttt{lin} & \texttt{sqrt} & \texttt{meas} \\
+\midrule
+$B=32$, $\eta=0.6$e-3 & 0.261 & 0.362 & 0.270 & 0.179 & 0.295 \\
+$B=128$, $\eta=4.8$e-3 & 0.299 & 0.204 & 0.357 & 0.536 & 0.275 \\
+$B=16$, $\eta=1.2$e-3 & 0.468 & 0.374 & 0.472 & 0.407 & 0.420 \\
+$B=512$, $\eta=2.4$e-3 & $\le$0.05 & 0.115 & 0.155 & 0.179 & 0.126 \\
+\midrule
+error in $\ln c^*$ & & 0.442 & 0.337 & 0.594 & \textbf{0.310} \\
+regret (fixed 20\%: 0.0183) & & 0.0046 & 0.0145 & 0.0181 & \textbf{0.0030} \\
+error without $B=512$ & & 0.311 & \textbf{0.073} & 0.366 & 0.104 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{v3_cstar.pdf}
+\caption{Best cooldown fraction against each candidate rule. Filled: training arms; open: held-out arms; dotted: the line fitted on the training arms and used for the committed predictions. Error bars: seed bootstrap.}
+\label{fig:cstar}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{v3_curves.pdf}
+\caption{Loss against cooldown fraction for every arm, relative to the arm's best grid point (mean of three seeds). Dashed: held-out arms.}
+\label{fig:curves}
+\end{figure}
+
+By the pre-registered criterion the measured temperature \texttt{meas} wins: its held-out error is the lowest (0.310), and choosing each arm's cooldown by it lost 0.0030\nats on average against the arm's best grid point, against 0.0183 for always using 20\%. The plain ratio $\eta/B$ was close (0.337). Adam's square-root rule was the worst (0.594): it predicted a cooldown of 0.54 for $B=128$ at $4.8\times10^{-3}$, where the best was 0.30. Over all eight arms, $c^*$ correlated with $\eta/B$ (Spearman $\rho=+0.97$, $p=0.001$), \texttt{meas} ($+0.83$, $p=0.015$) and $\eta/\sqrt{B}$ ($+0.80$, $p=0.023$), and not significantly with $B/B_{\text{noise}}$ ($-0.60$, $p=0.13$); \texttt{meas} also had the lowest leave-one-arm-out error (0.261, against 0.374 for $\eta/B$).
+
+The $B=512$ arm dominates every rule's error. Its best grid point was 10\%, so the edge rule added 5\%, which was better still (Fig.~\ref{fig:curves}); its $c^*$ is therefore at most 0.05, below every prediction. This is the one arm far above its noise scale, and a short run of 750 steps, where little noise needs averaging out and every step at the peak rate counts. Without it (an exploratory comparison, not pre-registered), $\eta/B$ predicts best, with an error of 0.073: 0.270 against 0.261, 0.357 against 0.299, and 0.472 against 0.468.
+
+\subsubsection{The temperature exponent}
+Fitting $\ln c^*=a+b\ln\eta+c\ln B$ over all eight arms gives $b=0.56$ and $c=-0.68$, so the best cooldown depends on $\eta/B^k$ with $k=1.21$ [1.17, 1.25] (seed bootstrap, which understates the uncertainty with three seeds). This is close to the SGD value of 1, well above the square-root rule's 0.5, and above the 0.75 of the Adam-like noisy quadratic model. The elasticity in the learning rate, 0.56, is close to the 0.7 that Wang et al.\ report for the best annealing ratio of dense models~\cite{wang2025annealing}.
+
+\subsubsection{What the cooldown removes}
+A higher noise temperature did not detectably increase the loss that a 20\% cooldown removes (RQ21): across the eight arms, Spearman's $\rho$ between that gain and the measured temperature was $+0.29$ ($p=0.50$). The temperature sets how long the decay should be, but at this precision not how much it gains.
 
 \subsection{Learning rate and training length}
 \label{sec:lr}
@@ -290,18 +389,20 @@ A practitioner who trained for 12k steps and wants 24k has two options: re-warm 
 \subsection{When does WSD pay off?}
 Every replicated claim holds in direction at this scale, and the extensions sharpen when it matters. WSD's large and robust advantage is flexibility: cosine pays 0.13 to 0.20\nats when stopped early and re-warming costs 0.035, while WSD gives a well-trained model at any length for the price of a short cooldown. Its \emph{loss} advantage is smaller and conditional. It is largest for short runs, large batches and short warmup, and against the common cosine-to-10\% baseline. Against decay-to-zero baselines tuned for themselves it fades by 12k steps and reverses slightly by 24k to 48k. A fair summary is that WSD reaches the quality of a good fixed-length schedule without fixing the length, and is not, at our scale, a way to reach lower loss in long runs.
 
-\subsection{Why the cooldown length depends on batch size}
-The cooldown shortens as the batch grows, as a gradient-noise account predicts: with smaller batches the iterate wanders further from the valley floor~\cite{wen2024riverValley}, and a longer decay is needed to average that noise out~\cite{smith2018batch}. This explains the 40\% optimum we first found, and why the original study, with batches twelve times larger, settled on about 20\%. We did not measure gradient noise directly, so this remains an interpretation consistent with the data rather than a demonstrated mechanism.
+\subsection{What sets the cooldown length}
+The best cooldown is set by how noisy training is, not by the batch size alone. Below the gradient noise scale, the ratio $\eta/B$ predicted held-out cooldowns to within 1 to 19\% in $c^*$, across a halved learning rate, a doubled one and a halved batch, and a measured temperature did nearly as well while also covering the large-batch arm best. This explains why our small-batch runs wanted 40\% cooldowns and the original study, with batches twelve times larger, about 20\%: the relevant quantity is the noise each step injects, which the decay must average out before the run ends~\cite{smith2018batch,wen2024riverValley}. It also reconciles two findings that look unrelated: Wang et al.'s learning-rate dependence~\cite{wang2025annealing} and the batch-size dependence of Section~\ref{sec:batch} are two faces of one temperature.
+
+Two results were not expected. First, the exponent for AdamW, 1.21, is close to SGD's linear rule, not to the square-root rule that governs Adam's dynamics in the SDE limit~\cite{malladi2022sde}, nor to the 0.75 of our Adam-like quadratic model. One possible reason: the square-root rule describes how to keep a whole trajectory unchanged, while the cooldown length depends only on the noise left at the end of the stable phase. We did not test this. Second, far above the noise scale the rules break down: at $B=512$ the best cooldown was shorter than any rule predicted, consistent with the noise-free regime of the quadratic model, where the cooldown matters little and every step at the peak rate counts.
 
 \subsection{Recommendations for small budgets}
-For single-GPU training of small language models: (i) use WSD with a $1-\sqrt{\cdot}$ cooldown when the length is not fixed in advance or several lengths are needed; (ii) scale the cooldown with batch size, using about 40\% of training at batches near 8k tokens and 20\% near 64k; (iii) tune WSD's learning rate separately, starting near half the cosine rate for short runs, and expect the gap to close for longer runs or larger models; (iv) if one fixed, long run is planned, linear decay to zero is at least as good; (v) never re-warm a finished cosine run to extend it if a WSD trunk can be continued instead.
+For single-GPU training of small language models: (i) use WSD with a $1-\sqrt{\cdot}$ cooldown when the length is not fixed in advance or several lengths are needed; (ii) choose the cooldown from the noise temperature rather than a fixed 20\%; in our setting, $c^*\approx0.36\,\big(\tfrac{\eta/B}{3.75\times10^{-5}}\big)^{0.40}$ with $B$ in sequences of 256 tokens, which gives about 35\% at $B=32$ and $\eta=1.2\times10^{-3}$, and shorter cooldowns at larger batches or lower learning rates; (iii) when the batch is well above the gradient noise scale, use a short cooldown (5 to 10\%); (iv) tune WSD's learning rate separately, starting near half the cosine rate for short runs; (v) if one fixed, long run is planned, linear decay to zero is at least as good; (vi) never re-warm a finished cosine run to extend it if a WSD trunk can be continued instead.
 
 \subsection{Limitations}
-The models are small (30M and 124M parameters), runs are at most 393M tokens, and the main corpus, TinyStories, is simple and homogeneous; WikiText-103 is a second but also small corpus. The 124M and WikiText-103 results use three seeds and learning rates tuned with one seed on a factor-of-two grid. Weight-decay and warmup arms reuse learning rates tuned for the defaults. Learning-rate sweeps used two seeds, so near-ties (such as cosine at $1.2$ vs $2.4\times10^{-3}$ at 12k steps) are not resolved. We measure validation loss only; small models trained on TinyStories have no meaningful downstream benchmarks.
+The models are small (30M and 124M parameters), runs are at most 393M tokens, and the main corpus, TinyStories, is simple and homogeneous; WikiText-103 is a second but also small corpus. The 124M and WikiText-103 results use three seeds and learning rates tuned with one seed on a factor-of-two grid. Weight-decay and warmup arms reuse learning rates tuned for the defaults. Learning-rate sweeps used two seeds, so near-ties (such as cosine at $1.2$ vs $2.4\times10^{-3}$ at 12k steps) are not resolved. We measure validation loss only; small models trained on TinyStories have no meaningful downstream benchmarks. The third round has its own limits. It uses one model size, one corpus, AdamW and the $1-\sqrt{\cdot}$ shape; the held-out arms are four, so the comparison between rules rests on few points; $c^*$ is read off a coarse grid with a parabola whose error is not in the intervals, and three seeds make the bootstrap intervals too narrow; the $B=512$ arm's $c^*$ is an upper bound; and the coefficients of the practical rule in (ii) are specific to this setting and should be re-fitted, from a few cooldowns, in another.
 
 % ===========================================================================
 \section{Conclusion}
-At a scale one consumer GPU can reach, the case for warmup-stable-decay schedules holds up: early-stopped cosine runs are much worse, WSD matches or beats cosine to 10\% at every length, the $1-\sqrt{\cdot}$ cooldown is best, and cooldowns from one run replace separate runs at lower cost. The extensions show where the advantage comes from. The best cooldown length depends on batch size, and the loss advantage over strong, tuned decay-to-zero schedules belongs to short runs. WSD's lasting value is that it does not require the training length to be fixed in advance. The implementation, with exact trunk-and-branch checkpointing, and every run's results are released.
+How long a warmup-stable-decay cooldown should be is not a constant: it is set by the noise temperature of training. In pre-registered tests on held-out batch sizes and learning rates, a measured temperature, and below the noise scale the plain ratio $\eta/B$, predicted the best cooldown far better than a fixed 20\% or Adam's square-root rule, with an exponent for AdamW close to the linear rule. The replication behind it holds at this scale: early-stopped cosine runs are much worse, WSD matches or beats cosine to 10\% at every length, the $1-\sqrt{\cdot}$ cooldown is best, and cooldowns from one run replace separate runs at lower cost, while tuned decay-to-zero schedules catch up in long runs. The implementation, with exact trunk-and-branch checkpointing, the committed predictions and every run's results are released.
 
 \section*{Data Availability}
 Code, configurations, the pre-registered protocol, raw per-run results and analysis scripts are available at \url{https://github.com/Gyakobo/wsd-replication}. The first round is archived at Zenodo~\cite{gyakobo2026wsdv1}; the complete release is archived at \url{https://doi.org/10.5281/zenodo.XXXXXXXX}.

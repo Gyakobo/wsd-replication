@@ -300,3 +300,11 @@ held-out arms were chosen afterwards to separate the rules; their outcome is unk
     cooldowns and the noise measurements, so with no `batch` or `meas` predictions). It was
     regenerated from the complete stage-1 data with `python analyze_v3.py predict --force` and
     committed together with this note, before stage 2.
+- 2026-12-26, after stage 2: the grid-edge rule applied once. The best grid point of the
+  held-out arm B = 512 was 10%, so 5% cooldowns (seeds 0–2) were added
+  (`configs/v3_3_edges.yaml`). The best point then moved to 5%, again the edge; the protocol
+  allows one extension, so c\* for this arm is reported as 5% and flagged as an upper bound.
+- Not pre-registered, reported as exploratory in the paper: the held-out error of each rule
+  without the B = 512 arm (the only arm above the raw gradient noise scale, B / B_noise ≈ 12).
+- `analyze_v3.py` figures: arm labels, axis ticks and legend placement changed; no number
+  changed.

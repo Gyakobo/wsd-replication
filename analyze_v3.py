@@ -461,8 +461,11 @@ def figures(arms, noise, pre):
             fig.savefig(os.path.join(fdir, f"{name}.{ext}"), dpi=200)
         plt.close(fig)
 
+    from matplotlib.ticker import NullFormatter
     cmap = plt.get_cmap("viridis")
     order = sorted(arms, key=lambda k: (arms[k]["arm"].batch_size, arms[k]["arm"].lr))
+    lab = {k: f"B={arms[k]['arm'].batch_size}, η={arms[k]['arm'].lr * 1e3:g}e-3"
+              + (" (held out)" if arms[k]["arm"].heldout else "") for k in arms}
     color = {k: cmap(i / max(1, len(order) - 1)) for i, k in enumerate(order)}
 
     # noise along training
@@ -476,12 +479,16 @@ def figures(arms, noise, pre):
             for j, space in enumerate(("raw", "adam")):
                 y = [np.mean([m[space]["B_noise"] * 256 for m in ms if m["step"] == s]) for s in st]
                 ax[j].plot([s / arms[k]["arm"].steps for s in st], y, marker="o", ms=3, color=color[k],
-                           ls="--" if arms[k]["arm"].heldout else "-", label=k)
+                           ls="--" if arms[k]["arm"].heldout else "-", label=lab[k])
         ax[0].set(xlabel="fraction of training", ylabel="gradient noise scale (tokens)", yscale="log",
                   title="raw gradients")
         ax[1].set(xlabel="fraction of training", yscale="log", title="Adam-preconditioned")
-        ax[1].legend(fontsize=6, ncol=2)
-        save(fig, "v3_noise")
+        fig.legend(*ax[0].get_legend_handles_labels(), loc="lower center", ncol=4, fontsize=6.5,
+                   frameon=False)
+        fig.tight_layout(rect=(0, 0.14, 1, 1))
+        for ext in ("png", "pdf"):
+            fig.savefig(os.path.join(fdir, f"v3_noise.{ext}"), dpi=200)
+        plt.close(fig)
 
     # c* vs each predictor
     fig, ax = plt.subplots(1, 4, figsize=(9.0, 2.8), sharey=True)
@@ -499,13 +506,23 @@ def figures(arms, noise, pre):
             c = d["c"]
             ax[j].errorbar([x], [c["cstar"]], yerr=[[c["cstar"] - c["lo"]], [c["hi"] - c["cstar"]]]
                            if math.isfinite(c["lo"]) else None, fmt="o", ms=4, color=color[k],
-                           mfc="white" if d["arm"].heldout else color[k], capsize=2)
+                           mfc="white" if d["arm"].heldout else color[k], capsize=2,
+                           label=lab[k] if j == 0 else None)
         if f and xs:
             g = np.geomspace(min(xs), max(xs), 50)
             ax[j].plot(g, np.exp(f["a"] + f["b"] * np.log(g)), "k:", lw=1)
         ax[j].set(xscale="log", yscale="log", xlabel=labels[p])
+        ax[j].xaxis.set_minor_formatter(NullFormatter())
+        ax[j].yaxis.set_minor_formatter(NullFormatter())
+        ax[j].set_yticks([0.05, 0.1, 0.2, 0.3, 0.5])
+        ax[j].set_yticklabels(["0.05", "0.1", "0.2", "0.3", "0.5"])
     ax[0].set_ylabel("best cooldown fraction c*")
-    save(fig, "v3_cstar")
+    fig.legend(*ax[0].get_legend_handles_labels(), loc="lower center", ncol=4, fontsize=6.5,
+               frameon=False, bbox_to_anchor=(0.5, -0.02))
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    for ext in ("png", "pdf"):
+        fig.savefig(os.path.join(fdir, f"v3_cstar.{ext}"), dpi=200)
+    plt.close(fig)
 
     # loss vs cooldown fraction, every arm
     fig, ax = plt.subplots(figsize=(4.2, 3.0))
@@ -514,9 +531,13 @@ def figures(arms, noise, pre):
         if c is None:
             continue
         ax.plot(c["fracs"], np.array(c["means"]) - min(c["means"]), marker="o", ms=3, color=color[k],
-                ls="--" if arms[k]["arm"].heldout else "-", label=k)
+                ls="--" if arms[k]["arm"].heldout else "-", label=lab[k])
     ax.set(xscale="log", xlabel="cooldown fraction", ylabel="loss − arm's best (nats)")
-    ax.legend(fontsize=6, ncol=2)
+    ax.xaxis.set_minor_formatter(NullFormatter())
+    ax.set_xticks([0.05, 0.1, 0.2, 0.4, 0.8])
+    ax.set_xticklabels(["0.05", "0.1", "0.2", "0.4", "0.8"])
+    ax.set_ylim(-0.002, 0.08)
+    ax.legend(fontsize=5.5, ncol=1)
     save(fig, "v3_curves")
 
 
