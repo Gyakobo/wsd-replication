@@ -1,0 +1,6 @@
+# v3 grid-edge rule (PROTOCOL.md): written by `python analyze_v3.py edges`
+base: {}
+runs:
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.05, steps: 750, seed: 0, trunk: AUTO, trunk_steps: 712, batch_size: 512, warmup: 19, lr: 0.0024}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.05, steps: 750, seed: 1, trunk: AUTO, trunk_steps: 712, batch_size: 512, warmup: 19, lr: 0.0024}
+- {schedule: wsd, cooldown_shape: sqrt, cooldown_frac: 0.05, steps: 750, seed: 2, trunk: AUTO, trunk_steps: 712, batch_size: 512, warmup: 19, lr: 0.0024}

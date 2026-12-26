@@ -1,0 +1,157 @@
+From 7030154c1d0617788e7f133f33230ccfec2476ea Mon Sep 17 00:00:00 2001
+From: Andrew Gyakobo <andygyakobo@gmail.com>
+Date: Thu, 17 Dec 2026 08:33:13 -0500
+Subject: [PATCH 3/4] paper/ieee: remove dashes from the text
+
+---
+ paper/ieee/main.tex | 36 ++++++++++++++++++------------------
+ 1 file changed, 18 insertions(+), 18 deletions(-)
+
+diff --git a/paper/ieee/main.tex b/paper/ieee/main.tex
+index 52e10e8..e9c3bc4 100644
+--- a/paper/ieee/main.tex
++++ b/paper/ieee/main.tex
+@@ -20,24 +20,24 @@
+ \history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+ \doi{10.1109/ACCESS.2017.DOI}
+ 
+-\title{When Does Warmup--Stable--Decay Pay Off? A Single-GPU Study of Learning-Rate Schedules Across Batch Size, Training Length, Data, and Model Size}
++\title{When Does Warmup-Stable-Decay Pay Off? A Single-GPU Study of Learning-Rate Schedules Across Batch Size, Training Length, Data, and Model Size}
+ 
+ \author{\uppercase{Andrew Gyakobo}\authorrefmark{1}}
+ \address[1]{Independent Researcher, Voorhees, NJ 08043, USA (e-mail: andygyakobo@gmail.com)}
+ \tfootnote{This work received no external funding.}
+ 
+ \markboth
+-{Gyakobo: When Does Warmup--Stable--Decay Pay Off?}
+-{Gyakobo: When Does Warmup--Stable--Decay Pay Off?}
++{Gyakobo: When Does Warmup-Stable-Decay Pay Off?}
++{Gyakobo: When Does Warmup-Stable-Decay Pay Off?}
+ 
+ \corresp{Corresponding author: Andrew Gyakobo (e-mail: andygyakobo@gmail.com).}
+ 
+ \begin{abstract}
+-Warmup--stable--decay (WSD) learning-rate schedules hold the learning rate constant and decay it only in a short final cooldown, so one run can be stopped or extended at any point. H\"agele et al.\ (2024) reported that WSD matches the cosine schedule while making multi-length studies far cheaper. We test those claims, and when they hold, on one consumer GPU: 466 pre-registered, seed-paired training runs (about 111 GPU-hours) of 30M- and 124M-parameter GPT models on TinyStories and WikiText-103. All six replicated claims hold in direction: WSD matches or beats cosine-to-10\% at every length from 3k to 48k steps, a $1-\sqrt{\cdot}$ cooldown beats a linear one, and stopping a long cosine run early costs 0.13--0.20\nats. The extensions qualify them. First, the best cooldown length depends on batch size: about 40\% of training at 8k-token batches but 20\% at 64k-token batches, consistent with gradient noise setting how long the decay must be. Second, against decay-to-zero baselines tuned for themselves, WSD's advantage shrinks with training length and reverses by 24k--48k steps, where linear or cosine decay to zero is slightly better. Third, re-warming a finished cosine run to extend it costs 0.035\nats against continuing a WSD run. WSD's advantage survives changes in weight decay and model size, and shrinks with long warmup. The practical case for WSD is flexibility at equal quality, not lower loss. Code, configurations and all per-run results are released.
++Warmup-stable-decay (WSD) learning-rate schedules hold the learning rate constant and decay it only in a short final cooldown, so one run can be stopped or extended at any point. H\"agele et al.\ (2024) reported that WSD matches the cosine schedule while making multi-length studies far cheaper. We test those claims, and when they hold, on one consumer GPU: 466 pre-registered, seed-paired training runs (about 111 GPU-hours) of 30M- and 124M-parameter GPT models on TinyStories and WikiText-103. All six replicated claims hold in direction: WSD matches or beats cosine-to-10\% at every length from 3k to 48k steps, a $1-\sqrt{\cdot}$ cooldown beats a linear one, and stopping a long cosine run early costs 0.13 to 0.20\nats. The extensions qualify them. First, the best cooldown length depends on batch size: about 40\% of training at 8k-token batches but 20\% at 64k-token batches, consistent with gradient noise setting how long the decay must be. Second, against decay-to-zero baselines tuned for themselves, WSD's advantage shrinks with training length and reverses by 24k to 48k steps, where linear or cosine decay to zero is slightly better. Third, re-warming a finished cosine run to extend it costs 0.035\nats against continuing a WSD run. WSD's advantage survives changes in weight decay and model size, and shrinks with long warmup. The practical case for WSD is flexibility at equal quality, not lower loss. Code, configurations and all per-run results are released.
+ \end{abstract}
+ 
+ \begin{keywords}
+-Learning-rate schedules, warmup--stable--decay, cosine annealing, language models, batch size, replication, reproducibility.
++Learning-rate schedules, warmup-stable-decay, cosine annealing, language models, batch size, replication, reproducibility.
+ \end{keywords}
+ 
+ \titlepgskip=-21pt
+@@ -50,7 +50,7 @@ Learning-rate schedules, warmup--stable--decay, cosine annealing, language model
+ 
+ \PARstart{T}{he} learning-rate schedule is a choice every language-model training run must make, and the most common choice, cosine annealing~\cite{loshchilov2017sgdr}, has a structural cost: its decay must be planned for a fixed training length. A cosine run cannot be stopped early or extended without losing quality, so studies that need several training lengths, such as scaling-law fits~\cite{kaplan2020scaling,hoffmann2022chinchilla}, train one run per length.
+ 
+-Warmup--stable--decay (WSD) schedules remove this cost. The learning rate stays constant after warmup and is decayed only in a short final \emph{cooldown}~\cite{zhai2022scaling,hu2024minicpm,deepseek2024llm}. Because the constant phase does not depend on the final length, one run can be cooled down from several checkpoints. H\"agele et al.~\cite{hagele2024scaling} studied WSD systematically and reported that it matches or beats cosine, that the cooldown's shape and length matter, and that scaling-law experiments can then be run for a fraction of the usual compute.
++Warmup-stable-decay (WSD) schedules remove this cost. The learning rate stays constant after warmup and is decayed only in a short final \emph{cooldown}~\cite{zhai2022scaling,hu2024minicpm,deepseek2024llm}. Because the constant phase does not depend on the final length, one run can be cooled down from several checkpoints. H\"agele et al.~\cite{hagele2024scaling} studied WSD systematically and reported that it matches or beats cosine, that the cooldown's shape and length matter, and that scaling-law experiments can then be run for a fraction of the usual compute.
+ 
+ Those results come from batches of about 0.1M tokens, web-scale data and data-centre accelerators. Many practitioners, including students and independent researchers, train much smaller models with much smaller batches on one consumer GPU. In an earlier version of this study we replicated the central claims in that regime. Here we ask the question that a replication alone leaves open: \emph{under which conditions} does WSD pay off? We vary batch size, training length, the learning rate tuned for each length, the baseline schedule, weight decay, warmup, the cooldown shape, the corpus and the model size, all on one RTX~3070~Ti.
+ 
+@@ -59,7 +59,7 @@ Our contributions are:
+   \item A seed-paired, pre-registered replication of six claims of H\"agele et al., extended to training four times longer, a second corpus and a 124M-parameter model (Section~\ref{sec:replication}).
+   \item Evidence that the optimal cooldown length depends on batch size: about 40\% of training at 8k-token batches, 20\% at 64k (Section~\ref{sec:batch}).
+   \item A comparison against decay-to-zero baselines tuned for themselves, showing that WSD's loss advantage is a short-run effect that reverses for longer training (Section~\ref{sec:d2z}).
+-  \item Checks of horizon-dependent learning rates, weight decay, warmup, cooldown shape, and the cost of re-warming a finished run (Sections~\ref{sec:lr}--\ref{sec:rewarm}), and an open implementation in which cooldowns branch from checkpoints of one run, verified to be exact.
++  \item Checks of horizon-dependent learning rates, weight decay, warmup, cooldown shape, and the cost of re-warming a finished run (Sections~\ref{sec:lr} to \ref{sec:rewarm}), and an open implementation in which cooldowns branch from checkpoints of one run, verified to be exact.
+ \end{itemize}
+ 
+ % ===========================================================================
+@@ -102,7 +102,7 @@ The study ran in two pre-registered rounds, each written before its runs~\cite{g
+ \toprule
+ ID & Question \\
+ \midrule
+-C1--C6 & Replication of H\"agele et al.: early-stopped cosine, WSD vs cosine, cooldown shape and length, LR, compute \\
++C1 to C6 & Replication of H\"agele et al.: early-stopped cosine, WSD vs cosine, cooldown shape and length, LR, compute \\
+ RQ9 & Does the optimal peak LR fall with training length? \\
+ RQ10 & WSD vs cosine with both re-tuned per length \\
+ RQ11 & Does the optimal cooldown length depend on batch size? \\
+@@ -110,7 +110,7 @@ RQ12 & WSD vs tuned decay-to-zero baselines (cosine, linear) \\
+ RQ13 & Weight decay 0, 0.1, 0.3 \\
+ RQ14 & The core claims at 124M parameters \\
+ RQ15 & Half-cosine vs linear and $1-\sqrt{\cdot}$ cooldowns \\
+-RQ16 & Warmup of 100--3000 steps \\
++RQ16 & Warmup of 100 to 3000 steps \\
+ RQ17 & Training 4$\times$ longer (48k steps, 393M tokens) \\
+ RQ18 & A second corpus (WikiText-103) \\
+ RQ19 & Re-warming a finished cosine run vs continuing WSD \\
+@@ -119,7 +119,7 @@ RQ19 & Re-warming a finished cosine run vs continuing WSD \\
+ \end{table}
+ 
+ \subsection{Relation to a companion study}
+-A companion study by the same author fits loss-curve laws to this GPT on TinyStories and FineWeb-Edu at widths 256--640, batch 32 and weight decay 0.1~\cite{gyakobo2026losscurve}. To keep the two studies distinct, the extensions here vary only settings that study holds fixed (batch size, per-length learning rates, the decay-to-zero baselines' own learning rates, weight decay, warmup, cooldown shape), use a width (768) and a corpus (WikiText-103) it does not, and use none of its runs.
++A companion study by the same author fits loss-curve laws to this GPT on TinyStories and FineWeb-Edu at widths 256 to 640, batch 32 and weight decay 0.1~\cite{gyakobo2026losscurve}. To keep the two studies distinct, the extensions here vary only settings that study holds fixed (batch size, per-length learning rates, the decay-to-zero baselines' own learning rates, weight decay, warmup, cooldown shape), use a width (768) and a corpus (WikiText-103) it does not, and use none of its runs.
+ 
+ % ===========================================================================
+ \section{Results}
+@@ -160,7 +160,7 @@ Side & cosine to 0 $-$ cosine to 10\% (12k, $n=5$) & $-0.013$ [$-0.015$, $-0.011
+ \label{fig:length}
+ \end{figure}
+ 
+-A cosine run cannot be stopped early: its mid-run checkpoints are 0.13--0.20\nats worse than cosine runs trained to that length, the largest effect in the study, and it grows with the length of the long run (C1). WSD with a 20\% linear cooldown matches or beats cosine to 10\% at every length, by 0.016--0.020\nats from 3k to 24k steps and by 0.033 at 48k (C2). The $1-\sqrt{\cdot}$ cooldown beats the linear one, by a margin that grows with length (C3). Cooldowns of 20\% beat cosine for both shapes; cooldowns of 10\% do so only for $1-\sqrt{\cdot}$, and 5\% cooldowns are worse (Fig.~\ref{fig:cooldown}). The pre-registered plateau criterion for cooldowns longer than 20\% was met (both differences inside the margin), but both intervals lie below zero: at this batch size, gains continue to about 40\% (C4). The best WSD learning rate is half the best cosine one (C5), and branching four cooldowns from one trunk covers four lengths for 63\% of the compute of separate cosine runs (C6).
++A cosine run cannot be stopped early: its mid-run checkpoints are 0.13 to 0.20\nats worse than cosine runs trained to that length, the largest effect in the study, and it grows with the length of the long run (C1). WSD with a 20\% linear cooldown matches or beats cosine to 10\% at every length, by 0.016 to 0.020\nats from 3k to 24k steps and by 0.033 at 48k (C2). The $1-\sqrt{\cdot}$ cooldown beats the linear one, by a margin that grows with length (C3). Cooldowns of 20\% beat cosine for both shapes; cooldowns of 10\% do so only for $1-\sqrt{\cdot}$, and 5\% cooldowns are worse (Fig.~\ref{fig:cooldown}). The pre-registered plateau criterion for cooldowns longer than 20\% was met (both differences inside the margin), but both intervals lie below zero: at this batch size, gains continue to about 40\% (C4). The best WSD learning rate is half the best cosine one (C5), and branching four cooldowns from one trunk covers four lengths for 63\% of the compute of separate cosine runs (C6).
+ 
+ \begin{figure}[!t]
+ \centering
+@@ -208,12 +208,12 @@ The best cooldown moves from 40\% of training at 8k-token batches to 20\% at 64k
+ \subsection{Learning rate and training length}
+ \label{sec:lr}
+ 
+-The best cosine learning rate fell from $2.4\times10^{-3}$ at 3k--12k steps to $1.2\times10^{-3}$ at 24k, as Bjorck et al.\ found~\cite{bjorck2025horizons}; the best WSD rate stayed at $1.2\times10^{-3}$ throughout (Fig.~\ref{fig:lrhorizon}). The WSD/cosine ratio is therefore 0.5 up to 12k steps and 1.0 at 24k: the ``half the cosine rate'' rule (C5) holds only for short runs. With both schedules re-tuned at every length (two seeds), WSD's lead shrank from 0.019\nats at 3k steps to 0.009 at 24k, with both seeds agreeing in sign at every length.
++The best cosine learning rate was $2.4\times10^{-3}$ at 3k, 6k and 12k steps and fell to $1.2\times10^{-3}$ at 24k, as Bjorck et al.\ found~\cite{bjorck2025horizons}; the best WSD rate stayed at $1.2\times10^{-3}$ throughout (Fig.~\ref{fig:lrhorizon}). The WSD/cosine ratio is therefore 0.5 up to 12k steps and 1.0 at 24k: the ``half the cosine rate'' rule (C5) holds only for short runs. With both schedules re-tuned at every length (two seeds), WSD's lead shrank from 0.019\nats at 3k steps to 0.009 at 24k, with both seeds agreeing in sign at every length.
+ 
+ \begin{figure*}[!t]
+ \centering
+ \includegraphics[width=\textwidth]{v2_lr_horizon.pdf}
+-\caption{Final loss against peak learning rate at four training lengths (mean of seeds 0--1). The cosine optimum moves lower at 24k steps; the WSD optimum does not move.}
++\caption{Final loss against peak learning rate at four training lengths (mean of seeds 0 and 1). The cosine optimum moves lower at 24k steps; the WSD optimum does not move.}
+ \label{fig:lrhorizon}
+ \end{figure*}
+ 
+@@ -248,7 +248,7 @@ Steps & $-$ cosine to 0 & $-$ linear to 0 \\
+ \label{fig:d2z}
+ \end{figure}
+ 
+-WSD's advantage depends on training length. At 3k steps it beats cosine to zero by 0.028\nats and linear to zero by 0.010; at 12k it ties linear to zero; at 24k both decay-to-zero schedules are slightly better (by 0.007--0.008), and at 48k cosine to zero is better by 0.013 [$+0.003$, $+0.023$]. From 12k steps on, every difference except the 48k one against cosine to zero lies inside the equivalence margin, so in practical terms WSD stays on par with tuned decay-to-zero schedules for longer runs, but the direction is consistent: the longer the run, the more a full-length decay to zero helps. Linear decay to zero beats cosine to zero at short lengths and ties it at 24k, in line with Bergsma et al.~\cite{bergsma2025straight}.
++WSD's advantage depends on training length. At 3k steps it beats cosine to zero by 0.028\nats and linear to zero by 0.010; at 12k it ties linear to zero; at 24k both decay-to-zero schedules are slightly better (by 0.007 to 0.008), and at 48k cosine to zero is better by 0.013 [$+0.003$, $+0.023$]. From 12k steps on, every difference except the 48k one against cosine to zero lies inside the equivalence margin, so in practical terms WSD stays on par with tuned decay-to-zero schedules for longer runs, but the direction is consistent: the longer the run, the more a full-length decay to zero helps. Linear decay to zero beats cosine to zero at short lengths and ties it at 24k, in line with Bergsma et al.~\cite{bergsma2025straight}.
+ 
+ \subsection{Model size, corpus, weight decay, warmup and cooldown shape}
+ \label{sec:robust}
+@@ -270,12 +270,12 @@ Fig.~\ref{fig:forest} collects WSD's difference from its baselines across every
+ 
+ \emph{Warmup.} The lead shrank as warmup grew, from $-0.023$ at 100 steps through $-0.019$ (300) and $-0.015$ (1000) to $-0.003$ [$-0.006$, $+0.000$] at 3000. The change comes from cosine, which gained 0.011\nats from a 3000-step warmup; WSD's loss did not change significantly with warmup.
+ 
+-\emph{Cooldown shape.} A half-cosine cooldown was the worst of the three shapes at both 20\% and 40\% of training (five seeds), by 0.003--0.008\nats; $1-\sqrt{\cdot}$ was best at 20\%, and linear and $1-\sqrt{\cdot}$ were within 0.001 at 40\%.
++\emph{Cooldown shape.} A half-cosine cooldown was the worst of the three shapes at both 20\% and 40\% of training (five seeds), by 0.003 to 0.008\nats; $1-\sqrt{\cdot}$ was best at 20\%, and linear and $1-\sqrt{\cdot}$ were within 0.001 at 40\%.
+ 
+ \subsection{Extending a finished run}
+ \label{sec:rewarm}
+ 
+-A practitioner who trained for 12k steps and wants 24k has two options: re-warm the finished cosine run to the peak learning rate and decay again, or, with WSD, continue the constant trunk and cool down later. Re-warming over 300 or 1200 steps produced a loss spike of about 0.34\nats (Fig.~\ref{fig:rewarm}) and ended 0.035 [0.030, 0.040] and 0.037 [0.030, 0.044]\nats worse than WSD, and 0.011--0.013 worse than a cosine run planned for 24k from the start, reproducing H\"agele et al.'s observation that re-warming is costly.
++A practitioner who trained for 12k steps and wants 24k has two options: re-warm the finished cosine run to the peak learning rate and decay again, or, with WSD, continue the constant trunk and cool down later. Re-warming over 300 or 1200 steps produced a loss spike of about 0.34\nats (Fig.~\ref{fig:rewarm}) and ended 0.035 [0.030, 0.040] and 0.037 [0.030, 0.044]\nats worse than WSD, and 0.011 to 0.013 worse than a cosine run planned for 24k from the start, reproducing H\"agele et al.'s observation that re-warming is costly.
+ 
+ \begin{figure}[!t]
+ \centering
+@@ -288,7 +288,7 @@ A practitioner who trained for 12k steps and wants 24k has two options: re-warm
+ \section{Discussion}
+ 
+ \subsection{When does WSD pay off?}
+-Every replicated claim holds in direction at this scale, and the extensions sharpen when it matters. WSD's large and robust advantage is flexibility: cosine pays 0.13--0.20\nats when stopped early and re-warming costs 0.035, while WSD gives a well-trained model at any length for the price of a short cooldown. Its \emph{loss} advantage is smaller and conditional. It is largest for short runs, large batches and short warmup, and against the common cosine-to-10\% baseline. Against decay-to-zero baselines tuned for themselves it fades by 12k steps and reverses slightly by 24k--48k. A fair summary is that WSD reaches the quality of a good fixed-length schedule without fixing the length, and is not, at our scale, a way to reach lower loss in long runs.
++Every replicated claim holds in direction at this scale, and the extensions sharpen when it matters. WSD's large and robust advantage is flexibility: cosine pays 0.13 to 0.20\nats when stopped early and re-warming costs 0.035, while WSD gives a well-trained model at any length for the price of a short cooldown. Its \emph{loss} advantage is smaller and conditional. It is largest for short runs, large batches and short warmup, and against the common cosine-to-10\% baseline. Against decay-to-zero baselines tuned for themselves it fades by 12k steps and reverses slightly by 24k to 48k. A fair summary is that WSD reaches the quality of a good fixed-length schedule without fixing the length, and is not, at our scale, a way to reach lower loss in long runs.
+ 
+ \subsection{Why the cooldown length depends on batch size}
+ The cooldown shortens as the batch grows, as a gradient-noise account predicts: with smaller batches the iterate wanders further from the valley floor~\cite{wen2024riverValley}, and a longer decay is needed to average that noise out~\cite{smith2018batch}. This explains the 40\% optimum we first found, and why the original study, with batches twelve times larger, settled on about 20\%. We did not measure gradient noise directly, so this remains an interpretation consistent with the data rather than a demonstrated mechanism.
+@@ -301,7 +301,7 @@ The models are small (30M and 124M parameters), runs are at most 393M tokens, an
+ 
+ % ===========================================================================
+ \section{Conclusion}
+-At a scale one consumer GPU can reach, the case for warmup--stable--decay schedules holds up: early-stopped cosine runs are much worse, WSD matches or beats cosine to 10\% at every length, the $1-\sqrt{\cdot}$ cooldown is best, and cooldowns from one run replace separate runs at lower cost. The extensions show where the advantage comes from. The best cooldown length depends on batch size, and the loss advantage over strong, tuned decay-to-zero schedules belongs to short runs. WSD's lasting value is that it does not require the training length to be fixed in advance. The implementation, with exact trunk-and-branch checkpointing, and every run's results are released.
++At a scale one consumer GPU can reach, the case for warmup-stable-decay schedules holds up: early-stopped cosine runs are much worse, WSD matches or beats cosine to 10\% at every length, the $1-\sqrt{\cdot}$ cooldown is best, and cooldowns from one run replace separate runs at lower cost. The extensions show where the advantage comes from. The best cooldown length depends on batch size, and the loss advantage over strong, tuned decay-to-zero schedules belongs to short runs. WSD's lasting value is that it does not require the training length to be fixed in advance. The implementation, with exact trunk-and-branch checkpointing, and every run's results are released.
+ 
+ \section*{Data Availability}
+ Code, configurations, the pre-registered protocol, raw per-run results and analysis scripts are available at \url{https://github.com/Gyakobo/wsd-replication}. The first round is archived at Zenodo~\cite{gyakobo2026wsdv1}; the complete release is archived at \url{https://doi.org/10.5281/zenodo.XXXXXXXX}.
+-- 
+2.43.0
+
