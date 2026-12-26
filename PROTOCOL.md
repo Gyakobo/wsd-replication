@@ -221,7 +221,7 @@ WSD and a 1−sqrt cooldown. Arms differ only in batch size B (sequences of 256 
   1.2e-3, 2.4e-3, 2.4e-3. v3 adds their 30% cooldown (seeds 0–2) to v2's 10/20/40/60/80%.
 - **Held-out arms**, chosen so that the rules below disagree: B = 32 at η = 6e-4; B = 128 at
   4.8e-3; B = 256 at 4.8e-3; B = 16 at 1.2e-3; B = 512 at 2.4e-3. Each has cooldowns of 10, 20,
-  30, 40, 60 and 80%, seeds 0–2. Their LRs are not tuned: the question is the best cooldown *at* a
+  30, 40, 60 and 80%, seeds 0–2 (B = 256 at 4.8e-3 was dropped; see the change log). Their LRs are not tuned: the question is the best cooldown *at* a
   given LR.
 
 ## Quantities
@@ -254,7 +254,7 @@ WSD and a 1−sqrt cooldown. Arms differ only in batch size B (sequences of 256 
 - **RQ22 (primary: held-out prediction).** For each predictor, fit ln c\* = a + b·ln x on the four
   training arms. `python analyze_v3.py predict` writes the held-out arms' predicted c\* to
   `analysis/v3_predictions.json`, which is committed and pushed before any held-out cooldown is
-  run. Score: the mean |ln c\*_pred − ln c\*_obs| over the five held-out arms. A rule **wins** if
+  run. Score: the mean |ln c\*_pred − ln c\*_obs| over the held-out arms. A rule **wins** if
   its error is the lowest and its mean regret (loss at the grid fraction nearest its prediction
   minus the arm's best grid loss) is below that of always using a 20% cooldown.
   Secondary, over all nine arms: Spearman's ρ of c\* with each predictor; leave-one-arm-out error;
@@ -289,4 +289,14 @@ held-out arms were chosen afterwards to separate the rules; their outcome is unk
 
 ## Changes after data collection (v3)
 
-(none yet)
+- 2026-12-25, after stage 1 (trunks, noise measurement, training arms' 30% cooldowns) and before
+  any held-out cooldown was run:
+  - The held-out arm B = 256 at η = 4.8e-3 is dropped. Its constant-LR trunk was unstable at this
+    LR: seed 2's small-eval validation loss rose from 3.77 (step 400) to 4.66 (step 1425), and
+    seed 0 ended at 2.23 against 1.96 for seed 1, so its cooldowns would measure recovery from
+    instability, not the noise temperature. Its noise measurements are not used. The arm B = 128
+    at 4.8e-3 still separates H_lin from H_sqrt. Four held-out arms remain.
+  - `analysis/v3_predictions.json` had been written before stage 1 finished (without the 30%
+    cooldowns and the noise measurements, so with no `batch` or `meas` predictions). It was
+    regenerated from the complete stage-1 data with `python analyze_v3.py predict --force` and
+    committed together with this note, before stage 2.

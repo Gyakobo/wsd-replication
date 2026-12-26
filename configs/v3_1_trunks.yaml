@@ -8,9 +8,6 @@ runs:
 - {schedule: constant, steps: 2850, seed: 0, batch_size: 128, warmup: 75, lr: 0.0048, save_at: '300,600,1200,1800,2100,2400,2700,2850'}
 - {schedule: constant, steps: 2850, seed: 1, batch_size: 128, warmup: 75, lr: 0.0048, save_at: '300,600,1200,1800,2100,2400,2700,2850'}
 - {schedule: constant, steps: 2850, seed: 2, batch_size: 128, warmup: 75, lr: 0.0048, save_at: '300,600,1200,1800,2100,2400,2700,2850'}
-- {schedule: constant, steps: 1425, seed: 0, batch_size: 256, warmup: 38, lr: 0.0048, save_at: '150,300,600,900,1050,1200,1350,1425'}
-- {schedule: constant, steps: 1425, seed: 1, batch_size: 256, warmup: 38, lr: 0.0048, save_at: '150,300,600,900,1050,1200,1350,1425'}
-- {schedule: constant, steps: 1425, seed: 2, batch_size: 256, warmup: 38, lr: 0.0048, save_at: '150,300,600,900,1050,1200,1350,1425'}
 - {schedule: constant, steps: 22800, seed: 0, batch_size: 16, warmup: 600, lr: 0.0012, save_at: '2400,4800,9600,14400,16800,19200,21600,22800'}
 - {schedule: constant, steps: 22800, seed: 1, batch_size: 16, warmup: 600, lr: 0.0012, save_at: '2400,4800,9600,14400,16800,19200,21600,22800'}
 - {schedule: constant, steps: 22800, seed: 2, batch_size: 16, warmup: 600, lr: 0.0012, save_at: '2400,4800,9600,14400,16800,19200,21600,22800'}

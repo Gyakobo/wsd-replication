@@ -61,7 +61,7 @@ def test_measure_on_tiny_checkpoint(tmp_path, tiny_data):
 
 # --------------------------------------------------------------------------- arms and configs
 def test_arms():
-    assert len(v3.TRAIN) == 4 and len(v3.HELDOUT) == 5
+    assert len(v3.TRAIN) == 4 and len(v3.HELDOUT) == 4
     for a in v3.ARMS:
         assert a.steps * a.batch_size * 256 == v3.TOKENS
         assert max(a.noise_steps()) <= a.trunk_steps

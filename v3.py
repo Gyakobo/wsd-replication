@@ -66,6 +66,9 @@ def start(steps, frac):
 TRAIN = [Arm("b32", 32, 1.2e-3, False), Arm("b64", 64, 1.2e-3, False),
          Arm("b128", 128, 2.4e-3, False), Arm("b256", 256, 2.4e-3, False)]
 HELDOUT = [Arm("b32_lr0.6", 32, 6e-4, True), Arm("b128_lr4.8", 128, 4.8e-3, True),
-           Arm("b256_lr4.8", 256, 4.8e-3, True), Arm("b16", 16, 1.2e-3, True),
-           Arm("b512", 512, 2.4e-3, True)]
+           Arm("b16", 16, 1.2e-3, True), Arm("b512", 512, 2.4e-3, True)]
+# Dropped 2026-12-25, before any held-out cooldown ran (PROTOCOL.md, "Changes after data
+# collection (v3)"): its constant-LR trunk was unstable (seed 2's loss rose from 3.77 at step
+# 400 to 4.66; seed 0 ended 0.26 nats above seed 1).
+DROPPED = [Arm("b256_lr4.8", 256, 4.8e-3, True)]
 ARMS = TRAIN + HELDOUT
