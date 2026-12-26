@@ -13,3 +13,4 @@ paper/*.fls
 paper/*.fdb_latexmk
 # results/, analysis/, figures/ and configs/best_lr.yaml ARE tracked:
 # they are the study's data and are cited in the paper
+data/**/*.bin

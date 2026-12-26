@@ -1,0 +1,108 @@
+{
+ "train": {
+  "b32": {
+   "cstar": 0.3278966746470253,
+   "lo": 0.3213249782658361,
+   "hi": 0.33151452782938284,
+   "edge": false,
+   "batch": null,
+   "lin": 3.75e-05,
+   "sqrt": 0.00021213203435596422,
+   "meas": null
+  },
+  "b64": {
+   "cstar": 0.2730591304704569,
+   "lo": 0.2718460417163227,
+   "hi": 0.2743649121523,
+   "edge": false,
+   "batch": null,
+   "lin": 1.875e-05,
+   "sqrt": 0.00015,
+   "meas": null
+  },
+  "b128": {
+   "cstar": 0.26798176192438394,
+   "lo": 0.2674016802868948,
+   "hi": 0.2688561335376312,
+   "edge": false,
+   "batch": null,
+   "lin": 1.875e-05,
+   "sqrt": 0.00021213203435596422,
+   "meas": null
+  },
+  "b256": {
+   "cstar": 0.1910883718502596,
+   "lo": 0.19019172821701438,
+   "hi": 0.19226515524937213,
+   "edge": false,
+   "batch": null,
+   "lin": 9.375e-06,
+   "sqrt": 0.00015,
+   "meas": null
+  }
+ },
+ "fits": {
+  "batch": null,
+  "lin": {
+   "a": 2.893203546918416,
+   "b": 0.3895006404788602
+  },
+  "sqrt": {
+   "a": 5.144042497351236,
+   "b": 0.751922701236584
+  },
+  "meas": null
+ },
+ "heldout": {
+  "b32_lr0.6": {
+   "batch": null,
+   "lin": 1.875e-05,
+   "sqrt": 0.00010606601717798211,
+   "meas": null,
+   "cstar_batch": null,
+   "cstar_lin": 0.2602155845957496,
+   "cstar_sqrt": 0.17602316992842032,
+   "cstar_meas": null
+  },
+  "b128_lr4.8": {
+   "batch": null,
+   "lin": 3.75e-05,
+   "sqrt": 0.00042426406871192844,
+   "meas": null,
+   "cstar_batch": null,
+   "cstar_lin": 0.3408667811165101,
+   "cstar_sqrt": 0.4991975126728423,
+   "cstar_meas": null
+  },
+  "b256_lr4.8": {
+   "batch": null,
+   "lin": 1.875e-05,
+   "sqrt": 0.0003,
+   "meas": null,
+   "cstar_batch": null,
+   "cstar_lin": 0.2602155845957496,
+   "cstar_sqrt": 0.38467748589031037,
+   "cstar_meas": null
+  },
+  "b16": {
+   "batch": null,
+   "lin": 7.5e-05,
+   "sqrt": 0.0003,
+   "meas": null,
+   "cstar_batch": null,
+   "cstar_lin": 0.44651500273988093,
+   "cstar_sqrt": 0.38467748589031037,
+   "cstar_meas": null
+  },
+  "b512": {
+   "batch": null,
+   "lin": 4.6875e-06,
+   "sqrt": 0.00010606601717798211,
+   "meas": null,
+   "cstar_batch": null,
+   "cstar_lin": 0.1516458574762687,
+   "cstar_sqrt": 0.17602316992842032,
+   "cstar_meas": null
+  }
+ }
+}
